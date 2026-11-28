@@ -1,3 +1,4 @@
+﻿// Copyright (c) 2026 JOJIN JOHN. All rights reserved. See LICENSE.
 //! SQLite-backed game library, folder scanner, and playtime tracking for UniEmu.
 
 pub mod db;

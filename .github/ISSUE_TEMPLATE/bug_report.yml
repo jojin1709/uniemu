@@ -1,0 +1,42 @@
+name: Bug Report
+description: Report a crash, UI bug, or launcher issue in UniEmu
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please do **not** request or share BIOS files, firmware, decryption keys, or copyrighted games. Such issues will be closed immediately.
+  - type: input
+    id: windows_version
+    attributes:
+      label: Windows Version
+      placeholder: "e.g. Windows 11 23H2"
+    validations:
+      required: true
+  - type: input
+    id: uniemu_version
+    attributes:
+      label: UniEmu Version
+      placeholder: "e.g. v0.1.0"
+    validations:
+      required: true
+  - type: input
+    id: emulator
+    attributes:
+      label: Emulator Used (if applicable)
+      placeholder: "e.g. shadPS4, Xenia Canary, or N/A"
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to Reproduce
+      placeholder: |
+        1. Open UniEmu...
+        2. Click...
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs or Error Messages
+      render: text

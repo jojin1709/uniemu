@@ -1,3 +1,4 @@
+﻿// Copyright (c) 2026 JOJIN JOHN. All rights reserved. See LICENSE.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod artwork;

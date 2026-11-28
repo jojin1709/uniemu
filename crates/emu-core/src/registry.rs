@@ -1,3 +1,4 @@
+﻿// Copyright (c) 2026 JOJIN JOHN. All rights reserved. See LICENSE.
 use crate::{Console, CoreError, EmulatorCore, Game, LaunchConfig};
 use std::process::Child;
 use std::sync::Arc;

@@ -1,3 +1,4 @@
+// Copyright (c) 2026 JOJIN JOHN. All rights reserved. See LICENSE.
 import { Theme } from "../theme.slint";
 import { ActiveScreen } from "../types.slint";
 
@@ -13,6 +14,7 @@ export component QuickSettingsPanel inherits Rectangle {
     callback toggle-fullscreen-launch();
     callback scan-library();
     callback open-emulators();
+    callback open-about();
 
     width: 100%;
     height: 100%;
@@ -225,6 +227,30 @@ export component QuickSettingsPanel inherits Rectangle {
                 }
                 Text {
                     text: "Configure Emulators...";
+                    font-size: 14px;
+                    font-weight: 600;
+                    color: Theme.text-primary;
+                    horizontal-alignment: center;
+                    vertical-alignment: center;
+                }
+            }
+
+            // Open About & License screen
+            Rectangle {
+                height: 48px;
+                border-radius: 12px;
+                background: ab-ta.has-hover ? Theme.glass-bg-hover : Theme.glass-bg;
+                border-width: 1px;
+                border-color: Theme.glass-border;
+                ab-ta := TouchArea {
+                    mouse-cursor: pointer;
+                    clicked => {
+                        root.open-about();
+                        root.close();
+                    }
+                }
+                Text {
+                    text: "About & License";
                     font-size: 14px;
                     font-weight: 600;
                     color: Theme.text-primary;

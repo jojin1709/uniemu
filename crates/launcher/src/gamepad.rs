@@ -1,3 +1,4 @@
+﻿// Copyright (c) 2026 JOJIN JOHN. All rights reserved. See LICENSE.
 use crate::MainWindow;
 use gilrs::{Axis, Button, EventType, Gilrs};
 use slint::Weak;

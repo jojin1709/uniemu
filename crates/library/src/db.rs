@@ -1,3 +1,4 @@
+﻿// Copyright (c) 2026 JOJIN JOHN. All rights reserved. See LICENSE.
 use crate::{LibraryError, ScannedGame};
 use chrono::Utc;
 use emu_core::{Console, Game};

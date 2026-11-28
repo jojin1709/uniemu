@@ -1,0 +1,118 @@
+// Copyright (c) 2026 JOJIN JOHN. All rights reserved. See LICENSE.
+import { Theme } from "../theme.slint";
+import { AboutSlint, ScrollView } from "std-widgets.slint";
+
+export component AboutScreen inherits Rectangle {
+    callback back();
+
+    width: 100%;
+    height: 100%;
+
+    ScrollView {
+        width: 100%;
+        height: 100%;
+
+        VerticalLayout {
+            padding-left: 52px;
+            padding-right: 52px;
+            padding-top: 16px;
+            padding-bottom: 64px;
+            spacing: 22px;
+
+            HorizontalLayout {
+                alignment: space-between;
+                VerticalLayout {
+                    spacing: 4px;
+                    Text {
+                        text: "About UniEmu";
+                        font-size: 32px;
+                        font-weight: 700;
+                        color: Theme.text-primary;
+                    }
+                    Text {
+                        text: "Version 0.1.0 · Developed by JOJIN JOHN";
+                        font-size: 14px;
+                        color: Theme.text-secondary;
+                    }
+                }
+
+                Rectangle {
+                    width: 110px;
+                    height: 40px;
+                    border-radius: 20px;
+                    background: back-ta.has-hover ? Theme.glass-bg-hover : Theme.glass-bg;
+                    border-width: 1px;
+                    border-color: Theme.glass-border;
+
+                    back-ta := TouchArea {
+                        mouse-cursor: pointer;
+                        clicked => { root.back(); }
+                    }
+                    Text {
+                        text: "Back";
+                        font-size: 14px;
+                        font-weight: 600;
+                        color: Theme.text-primary;
+                        horizontal-alignment: center;
+                        vertical-alignment: center;
+                    }
+                }
+            }
+
+            Rectangle {
+                border-radius: Theme.radius-tile;
+                background: Theme.glass-bg;
+                border-width: 1px;
+                border-color: Theme.glass-border;
+
+                VerticalLayout {
+                    padding: 24px;
+                    spacing: 12px;
+
+                    Text {
+                        text: "UniEmu Source-Available License v1.0";
+                        font-size: 17px;
+                        font-weight: 600;
+                        color: Theme.text-primary;
+                    }
+                    Text {
+                        text: "Copyright (c) 2026 JOJIN JOHN. You may download and use official UniEmu binaries for personal, non-commercial use and inspect the source code. Copying, redistributing, modifying and distributing, or selling is prohibited without written permission (see LICENSE).";
+                        font-size: 13px;
+                        color: Theme.text-secondary;
+                        wrap: word-wrap;
+                    }
+                    Text {
+                        text: "Website: https://jojin1709.github.io/uniemu/";
+                        font-size: 13px;
+                        color: Theme.accent-blue;
+                    }
+                }
+            }
+
+            Rectangle {
+                border-radius: Theme.radius-tile;
+                background: Theme.glass-bg;
+                border-width: 1px;
+                border-color: Theme.glass-border;
+
+                VerticalLayout {
+                    padding: 24px;
+                    spacing: 12px;
+                    alignment: center;
+
+                    Text {
+                        text: "Built with Slint";
+                        font-size: 15px;
+                        font-weight: 600;
+                        color: Theme.text-primary;
+                        horizontal-alignment: center;
+                    }
+
+                    AboutSlint {
+                        max-height: 180px;
+                    }
+                }
+            }
+        }
+    }
+}

@@ -1,3 +1,4 @@
+﻿// Copyright (c) 2026 JOJIN JOHN. All rights reserved. See LICENSE.
 //! JSON-persisted application settings for emulators, game folders, and controller options.
 
 use emu_core::{Console, ExternalCore, Registry};
@@ -148,6 +149,9 @@ impl AppSettings {
 pub fn default_data_dir() -> PathBuf {
     #[cfg(target_os = "windows")]
     {
+        if let Ok(appdata) = std::env::var("APPDATA") {
+            return PathBuf::from(appdata).join("UniEmu");
+        }
         if let Ok(local) = std::env::var("LOCALAPPDATA") {
             return PathBuf::from(local).join("UniEmu");
         }

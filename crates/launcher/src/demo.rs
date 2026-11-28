@@ -1,3 +1,4 @@
+﻿// Copyright (c) 2026 JOJIN JOHN. All rights reserved. See LICENSE.
 use emu_core::{Console, Game};
 use std::path::PathBuf;
 

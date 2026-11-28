@@ -10,10 +10,14 @@ DefaultGroupName=UniEmu
 AllowNoIcons=yes
 OutputDir=..\dist
 OutputBaseFilename=UniEmu-Setup
+LicenseFile=..\LICENSE
+SetupIconFile=..\crates\launcher\assets\uniemu.ico
+UninstallDisplayIcon={app}\UniEmu.exe
 Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern
-PrivilegesRequired=lowest
+PrivilegesRequired=admin
+PrivilegesRequiredOverridesAllowed=dialog
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 
@@ -26,10 +30,13 @@ Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{
 [Files]
 Source: "..\target\release\launcher.exe"; DestDir: "{app}"; DestName: "UniEmu.exe"; Flags: ignoreversion
 Source: "..\README.md"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\LICENSE"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\THIRD_PARTY_NOTICES.md"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]
 Name: "{group}\UniEmu"; Filename: "{app}\UniEmu.exe"
+Name: "{group}\Uninstall UniEmu"; Filename: "{uninstallexe}"
 Name: "{autodesktop}\UniEmu"; Filename: "{app}\UniEmu.exe"; Tasks: desktopicon
 
 [Run]
-Filename: "{app}\UniEmu.exe"; Description: "{cm:LaunchProgram,UniEmu}"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\UniEmu.exe"; Description: "Launch UniEmu after install"; Flags: nowait postinstall skipifsilent

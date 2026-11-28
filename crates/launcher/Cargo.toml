@@ -2,6 +2,10 @@
 name = "launcher"
 version.workspace = true
 edition.workspace = true
+authors.workspace = true
+repository.workspace = true
+license-file.workspace = true
+publish = false
 
 [dependencies]
 emu-core = { path = "../emu-core" }
@@ -16,3 +20,6 @@ thiserror.workspace = true
 
 [build-dependencies]
 slint-build.workspace = true
+
+[target.'cfg(windows)'.build-dependencies]
+winresource = "0.1"

@@ -1,0 +1,21 @@
+name: Feature Request
+description: Suggest an enhancement or new capability for UniEmu
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please do **not** request BIOS files, firmware, keys, or copyrighted games.
+  - type: textarea
+    id: summary
+    attributes:
+      label: Feature Description
+      placeholder: Describe what you'd like UniEmu to support.
+    validations:
+      required: true
+  - type: textarea
+    id: use_case
+    attributes:
+      label: Use Case
+      placeholder: Why would this improve the launcher experience?

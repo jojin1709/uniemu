@@ -7,9 +7,12 @@
 
 ### UniEmu is a Windows 11 desktop game-console launcher with a PlayStation 5–inspired dashboard.
 
-It unifies your PS5, PS4, Xbox Series, Xbox One, and Xbox 360 libraries into a single controller-first interface and launches each game through the right external emulator. **Pure Rust. Zero webview.**
+It unifies your PS5, PS4, Xbox Series, Xbox One, and Xbox 360 libraries into a single controller-first interface and launches each game through the right external emulator. **Pure Rust. Zero webview. Source-available.**
 
 **Developed by JOJIN JOHN**
+
+[![License: Source-Available](https://img.shields.io/badge/License-Source--Available-5aa2ff?style=for-the-badge)](LICENSE)
+[![Made with Slint](https://img.shields.io/badge/Made%20with-Slint-2379F4?style=for-the-badge)](https://slint.dev)
 
 <p><strong>Launch UniEmu</strong></p>
 
@@ -22,6 +25,12 @@ cargo run -p launcher
 ---
 
 </div>
+
+## Website
+
+Visit the official UniEmu site at **[https://jojin1709.github.io/uniemu/](https://jojin1709.github.io/uniemu/)**.
+
+![UniEmu Dashboard Preview](docs/assets/og-image.png)
 
 > [!TIP]
 > **Controller-first navigation:** Use Arrow keys, mouse, or any `gilrs`-compatible gamepad (D-pad / Left Stick to move, `A` / `Enter` to select, `B` / `Esc` to go back, `Start` / `Tab` for options).
@@ -157,9 +166,20 @@ flowchart TD
 
 UniEmu is an independent frontend launcher. It is not affiliated with, endorsed by, or sponsored by Sony Interactive Entertainment or Microsoft Corporation. Console names appear strictly as plain-text compatibility badges.
 
-## License
+> [!NOTE]
+> **PS5 & Xbox Series emulation:** PlayStation 5 emulation is experimental and very early—only a small number of games run. Xbox Series emulation is not yet generally usable.
 
-UniEmu is open-source software licensed under the [MIT License](Cargo.toml).
+## License & Project Policies
+
+- **License**: Source-available under the [UniEmu Source-Available License v1.0](LICENSE) — *You may use it. You may not copy it.*
+- **Code of Conduct**: [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md)
+- **Contributing**: [CONTRIBUTING.md](CONTRIBUTING.md)
+- **Security Policy**: [SECURITY.md](SECURITY.md)
+- **Privacy Policy**: [PRIVACY.md](PRIVACY.md)
+- **Third-Party Notices & Slint Attribution**: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)
+- **Changelog**: [CHANGELOG.md](CHANGELOG.md)
+
+UniEmu uses **Slint** under the Slint Royalty-free Desktop, Mobile, and Web Applications License — Made with [Slint](https://slint.dev).
 
 ## Common Questions
 
@@ -173,7 +193,7 @@ Yes. Every backend implements the `EmulatorCore` trait in `emu-core`, so native 
 
 ### Where are my library database and settings stored?
 
-On Windows, UniEmu stores `library.db` and `settings.json` in `%LOCALAPPDATA%\UniEmu`. On Linux, it uses `$XDG_DATA_HOME/uniemu` (or `~/.local/share/uniemu`).
+On Windows, UniEmu stores `library.db` and `settings.json` in `%APPDATA%\UniEmu`. On Linux, it uses `$XDG_DATA_HOME/uniemu` (or `~/.local/share/uniemu`).
 
 ---
 

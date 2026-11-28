@@ -1,3 +1,4 @@
+﻿// Copyright (c) 2026 JOJIN JOHN. All rights reserved. See LICENSE.
 use image::{imageops, Rgba, RgbaImage};
 use slint::{Image, Rgba8Pixel, SharedPixelBuffer};
 use std::path::Path;

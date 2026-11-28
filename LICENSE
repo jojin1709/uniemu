@@ -1,0 +1,44 @@
+# UniEmu Source-Available License v1.0
+
+> **Summary:** You may use it. You may not copy it.
+> You may download, install, and run official UniEmu binaries for personal, non-commercial use, and read the source code for reference and security review. You may not copy, fork (outside GitHub's built-in fork feature), redistribute, modify and distribute, or sell UniEmu without written permission.
+
+Copyright (c) 2026 JOJIN JOHN. All rights reserved except as expressly granted below.
+
+## 1. Grant of License
+Subject to your compliance with this License, JOJIN JOHN ("Licensor") grants you a free, non-exclusive, non-transferable, revocable license to:
+1. Download, install, and use official, unmodified UniEmu binary releases for personal, non-commercial use.
+2. View and read the UniEmu source code in this repository solely for personal reference, learning, and security review.
+
+## 2. Prohibited Uses
+Without prior written permission from the Licensor, you may **not**:
+1. Copy, mirror, or redistribute the UniEmu source code or binaries in whole or in part (except for GitHub's built-in fork feature for the purpose of reviewing or contributing via pull request).
+2. Create, publish, or distribute derivative works, modified versions, or repackaged builds of UniEmu.
+3. Sell, rent, lease, sublicense, or commercially exploit UniEmu, or host UniEmu as a service.
+4. Use the UniEmu source code, architecture, assets, or name to build a competing product or launcher.
+5. Remove, alter, or obscure any copyright, trademark, or license notices in the source code or binaries.
+6. Use the "UniEmu" name, logo, or branding for any other project or product.
+
+## 3. Contributions
+Any feedback, bug reports, suggestions, patches, or pull requests you submit to the UniEmu repository ("Contributions") are licensed to the Licensor perpetually, irrevocably, worldwide, royalty-free, and with the right to sublicense, modify, incorporate into UniEmu, and relicense under any terms.
+
+## 4. Third-Party Components & Slint
+Third-party libraries and dependencies included with or linked by UniEmu remain under their own respective licenses, as detailed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+UniEmu uses **Slint** under the **Slint Royalty-free Desktop, Mobile, and Web Applications License**, which requires attribution in the application's About screen and documentation.
+
+## 5. No Emulators, Firmware, BIOS, Keys, or Games
+UniEmu is strictly a game launcher/frontend. It does **not** include and does **not** grant any rights or licenses to any emulators, console firmware, BIOS images, decryption keys, or copyrighted games. Users are solely responsible for ensuring they legally own all emulators, firmware, and game backups used with UniEmu.
+
+## 6. Disclaimer of Warranty
+UNIEMU IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE, AND NON-INFRINGEMENT.
+
+## 7. Limitation of Liability
+TO THE MAXIMUM EXTENT PERMITTED BY LAW, IN NO EVENT SHALL THE LICENSOR BE LIABLE FOR ANY CLAIM, DAMAGES, OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT, OR OTHERWISE, ARISING FROM, OUT OF, OR IN CONNECTION WITH UNIEMU OR THE USE OR OTHER DEALINGS IN UNIEMU.
+
+## 8. Termination
+This License terminates automatically if you breach any of its terms. Upon termination, you must immediately stop using UniEmu and destroy all copies in your possession.
+
+## 9. Governing Law
+This License shall be governed by and construed in accordance with the laws of [COUNTRY/STATE], without regard to its conflict of law principles.
+
+For licensing inquiries, contact: [YOUR_EMAIL]

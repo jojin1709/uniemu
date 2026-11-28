@@ -1,0 +1,627 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>UniEmu — All your consoles. One dashboard.</title>
+  <meta name="description" content="UniEmu is a Windows 11 desktop game-console launcher with a PlayStation 5-inspired dashboard. Built in pure Rust with Slint, SQLite, and gamepad support.">
+  <meta name="theme-color" content="#050a14">
+  <link rel="canonical" href="https://jojin1709.github.io/uniemu/">
+
+  <!-- Open Graph / Twitter -->
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://jojin1709.github.io/uniemu/">
+  <meta property="og:title" content="UniEmu — All your consoles. One dashboard.">
+  <meta property="og:description" content="A Windows 11 desktop game-console launcher with a PlayStation 5-inspired dashboard. Pure Rust, Slint UI, zero webview.">
+  <meta property="og:image" content="https://jojin1709.github.io/uniemu/assets/og-image.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="UniEmu — All your consoles. One dashboard.">
+  <meta name="twitter:description" content="Unify PS5, PS4, Xbox Series, Xbox One, and Xbox 360 libraries in one controller-first Rust launcher.">
+  <meta name="twitter:image" content="https://jojin1709.github.io/uniemu/assets/og-image.png">
+
+  <link rel="icon" type="image/svg+xml" href="./assets/favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./css/style.css">
+</head>
+<body>
+  <!-- 1. Sticky Glass Navbar -->
+  <header class="navbar" id="navbar">
+    <div class="container nav-inner">
+      <a href="#top" class="nav-brand" aria-label="UniEmu Home">
+        <img src="./assets/logo.svg" alt="UniEmu logo" width="136" height="30">
+      </a>
+
+      <nav class="nav-links" aria-label="Primary navigation">
+        <a href="#features" class="nav-link">Features</a>
+        <a href="#preview" class="nav-link">Preview</a>
+        <a href="#consoles" class="nav-link">Consoles</a>
+        <a href="#download" class="nav-link">Download</a>
+        <a href="#faq" class="nav-link">FAQ</a>
+      </nav>
+
+      <div class="nav-actions">
+        <a href="https://github.com/jojin1709/uniemu" target="_blank" rel="noopener" class="btn btn-ghost btn-sm">GitHub</a>
+        <a href="#download" class="btn btn-primary btn-sm">Download</a>
+        <button class="hamburger" id="hamburger" aria-label="Toggle navigation menu" aria-expanded="false" aria-controls="mobile-menu">
+          <span></span><span></span><span></span>
+        </button>
+      </div>
+    </div>
+
+    <div class="mobile-menu" id="mobile-menu" hidden>
+      <a href="#features" class="mobile-link">Features</a>
+      <a href="#preview" class="mobile-link">Preview</a>
+      <a href="#consoles" class="mobile-link">Consoles</a>
+      <a href="#download" class="mobile-link">Download</a>
+      <a href="#faq" class="mobile-link">FAQ</a>
+      <a href="https://github.com/jojin1709/uniemu" target="_blank" rel="noopener" class="mobile-link">GitHub Repository</a>
+    </div>
+  </header>
+
+  <main id="top">
+    <!-- 2. Hero -->
+    <section class="hero">
+      <div class="hero-aurora" aria-hidden="true">
+        <div class="aurora-blob blob-1"></div>
+        <div class="aurora-blob blob-2"></div>
+        <canvas id="hero-particles" class="hero-particles"></canvas>
+      </div>
+
+      <div class="container hero-content">
+        <span class="hero-pill reveal">Pure Rust · Slint UI · Zero Webview</span>
+        <h1 class="hero-title reveal">All your consoles.<br>One dashboard.</h1>
+        <p class="hero-subtitle reveal">
+          UniEmu brings your PS5, PS4, Xbox Series, Xbox One, and Xbox 360 games into a single PlayStation 5–inspired Windows 11 interface and launches each title through the right external emulator.
+        </p>
+
+        <div class="hero-cta reveal">
+          <a href="#download" class="btn btn-primary btn-lg">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M12 3v12m0 0l-5-5m5 5l5-5M4 19h16"/></svg>
+            Download for Windows
+          </a>
+          <a href="https://github.com/jojin1709/uniemu" target="_blank" rel="noopener" class="btn btn-glass btn-lg">
+            View on GitHub
+          </a>
+        </div>
+        <p class="hero-meta reveal">Windows 10/11 · Free · Source-available</p>
+
+        <!-- 3D Parallax HTML/CSS Dashboard Mock -->
+        <div class="dash-stage reveal">
+          <div class="dash-mock" id="hero-dash" role="img" aria-label="Interactive preview of the UniEmu dashboard">
+            <div class="dash-bg" id="dash-bg"></div>
+            <div class="dash-scrim"></div>
+            <div class="dash-glow"></div>
+
+            <div class="dash-topbar">
+              <div class="dash-tabs">
+                <span class="dash-tab active">Games</span>
+                <span class="dash-tab">Media</span>
+              </div>
+              <div class="dash-status">
+                <span class="dash-icon-dot"></span>
+                <span class="dash-clock">9:41 PM</span>
+              </div>
+            </div>
+
+            <div class="dash-tiles" id="dash-tiles">
+              <div class="dash-tile active" data-title="Eclipse Realms" data-console="PS5" data-meta="Last played 2h ago · 14h total" data-bg="linear-gradient(135deg, #1b3a7a 0%, #5aa2ff 50%, #091229 100%)"></div>
+              <div class="dash-tile" data-title="Verdant Horizon" data-console="PS4" data-meta="Last played 1d ago · 9h total" data-bg="linear-gradient(135deg, #16443a 0%, #489478 50%, #0c1a1c 100%)"></div>
+              <div class="dash-tile" data-title="Nebula Drift" data-console="Xbox Series" data-meta="Last played 3d ago · 21h total" data-bg="linear-gradient(135deg, #122056 0%, #3884e0 50%, #080c1c 100%)"></div>
+              <div class="dash-tile" data-title="Crimson Ronin" data-console="PS5" data-meta="Last played 5d ago · 32h total" data-bg="linear-gradient(135deg, #702230 0%, #da5c4a 50%, #180a16 100%)"></div>
+              <div class="dash-tile" data-title="Ancient Sanctum" data-console="Xbox 360" data-meta="Last played 7d ago · 18h total" data-bg="linear-gradient(135deg, #263e30 0%, #849460 50%, #0e1614 100%)"></div>
+              <div class="dash-tile" data-title="Frostpeak Ascent" data-console="PS4" data-meta="Never played · 0h total" data-bg="linear-gradient(135deg, #1c4070 0%, #92c2f4 50%, #0c162c 100%)"></div>
+              <div class="dash-tile dash-grid-tile" aria-hidden="true">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+              </div>
+            </div>
+
+            <div class="dash-hero-info">
+              <h2 class="dash-game-title" id="dash-title">Eclipse Realms</h2>
+              <div class="dash-badge" id="dash-console">PS5</div>
+              <div class="dash-actions">
+                <span class="dash-play-btn">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
+                  Play
+                </span>
+                <span class="dash-more-btn">•••</span>
+                <span class="dash-divider"></span>
+                <span class="dash-playtime" id="dash-meta">Last played 2h ago · 14h total</span>
+              </div>
+            </div>
+
+            <div class="dash-cards">
+              <div class="dash-info-card">
+                <span class="dash-card-label">Latest update</span>
+                <span class="dash-card-val">v1.2.0</span>
+              </div>
+              <div class="dash-info-card">
+                <span class="dash-card-label">Achievements</span>
+                <span class="dash-card-val">42%</span>
+              </div>
+              <div class="dash-info-card">
+                <span class="dash-card-label">Controller</span>
+                <span class="dash-card-val">Connected</span>
+              </div>
+            </div>
+
+            <div class="dash-dock">
+              <div class="dash-dock-item">Library</div>
+              <div class="dash-dock-item">Emulators</div>
+              <div class="dash-dock-item">Downloads</div>
+              <div class="dash-dock-item">Store</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. Stats Strip -->
+    <section class="stats-section">
+      <div class="container stats-grid">
+        <div class="stat-item reveal">
+          <span class="stat-num" data-target="5">0</span>
+          <span class="stat-label">Consoles Supported</span>
+        </div>
+        <div class="stat-item reveal">
+          <span class="stat-num" data-target="7">0</span>
+          <span class="stat-label">Core Feature Areas</span>
+        </div>
+        <div class="stat-item reveal">
+          <span class="stat-num" data-target="100" data-suffix="%">0%</span>
+          <span class="stat-label">Pure Rust</span>
+        </div>
+        <div class="stat-item reveal">
+          <span class="stat-num" data-target="0">0</span>
+          <span class="stat-label">Webviews</span>
+        </div>
+        <div class="stat-item reveal">
+          <span class="stat-num stat-text">Source</span>
+          <span class="stat-label">Available License</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. Features -->
+    <section class="section" id="features">
+      <div class="container">
+        <div class="section-head reveal">
+          <span class="section-tag">Features</span>
+          <h2>Crafted for the living room and desktop.</h2>
+          <p>Fast native rendering with Slint, reliable SQLite storage, and zero browser overhead.</p>
+        </div>
+
+        <div class="features-grid">
+          <article class="glass-card feature-card reveal">
+            <div class="feature-icon">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="16" rx="4"/><path d="M8 10h8M8 14h5"/></svg>
+            </div>
+            <h3>PS5-Style Dashboard</h3>
+            <p>Animated 190px selected tile with soft blue glow, dynamic blurred cover backdrop, and live clock.</p>
+          </article>
+
+          <article class="glass-card feature-card reveal">
+            <div class="feature-icon">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v6c0 1.66 3.58 3 8 3s8-1.34 8-3V6"/><path d="M4 12v6c0 1.66 3.58 3 8 3s8-1.34 8-3v-6"/></svg>
+            </div>
+            <h3>SQLite Game Library</h3>
+            <p>Embedded rusqlite database tracks last-played timestamps, total playtime, favorites, and metadata.</p>
+          </article>
+
+          <article class="glass-card feature-card reveal">
+            <div class="feature-icon">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z"/></svg>
+            </div>
+            <h3>Background Folder Scanner</h3>
+            <p>Detects .iso, .pkg, .xex, .elf, and .bin files off the UI thread and guesses console and title.</p>
+          </article>
+
+          <article class="glass-card feature-card reveal">
+            <div class="feature-icon">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="11" rx="5"/><path d="M7 12h4M9 10v4M15.5 11.5h.01M17.5 13.5h.01"/></svg>
+            </div>
+            <h3>Controller-First Navigation</h3>
+            <p>Live gilrs gamepad polling for D-pad, left stick, A/Cross, B/Circle, and Start/Options.</p>
+          </article>
+
+          <article class="glass-card feature-card reveal">
+            <div class="feature-icon">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v4m0 12v4M4.93 4.93l2.83 2.83m8.48 8.48l2.83 2.83M2 12h4m12 0h4M4.93 19.07l2.83-2.83m8.48-8.48l2.83-2.83"/><circle cx="12" cy="12" r="3"/></svg>
+            </div>
+            <h3>Emulator Manager</h3>
+            <p>Configure shadPS4, Xenia, SharpEmu, KytyPS5, or custom executables with native file pickers.</p>
+          </article>
+
+          <article class="glass-card feature-card reveal">
+            <div class="feature-icon">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l2.6 5.3 5.9.9-4.2 4.1 1 5.8L12 16.4l-5.3 2.7 1-5.8-4.2-4.1 5.9-.9L12 3z"/></svg>
+            </div>
+            <h3>Game Options &amp; Quick Settings</h3>
+            <p>Star favorites, toggle fullscreen on launch, swap confirm/back buttons, or remove titles cleanly.</p>
+          </article>
+
+          <article class="glass-card feature-card reveal">
+            <div class="feature-icon">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
+            </div>
+            <h3>Per-Game Launch Args</h3>
+            <p>Override CLI flags per title with {game} placeholder substitution and clean argument parsing.</p>
+          </article>
+
+          <article class="glass-card feature-card reveal">
+            <div class="feature-icon">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
+            </div>
+            <h3>Custom Covers &amp; Backdrops</h3>
+            <p>Use local cover art or auto-generated atmospheric gradients with blurred widescreen backgrounds.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. Interactive Preview -->
+    <section class="section" id="preview">
+      <div class="container">
+        <div class="section-head reveal">
+          <span class="section-tag">Interactive Preview</span>
+          <h2>Every screen designed to match.</h2>
+          <p>Switch between UniEmu views to see how the launcher organizes your library and emulators.</p>
+        </div>
+
+        <div class="preview-tabs reveal" role="tablist" aria-label="Dashboard screens">
+          <button class="preview-tab active" role="tab" aria-selected="true" data-screen="home">Home</button>
+          <button class="preview-tab" role="tab" aria-selected="false" data-screen="library">Library</button>
+          <button class="preview-tab" role="tab" aria-selected="false" data-screen="emulators">Emulators</button>
+          <button class="preview-tab" role="tab" aria-selected="false" data-screen="settings">Settings</button>
+        </div>
+
+        <div class="glass-card preview-frame reveal">
+          <div class="preview-pane active" data-pane="home">
+            <div class="mock-screen-row">
+              <div class="mock-tile-lg"></div>
+              <div class="mock-tile-sm"></div>
+              <div class="mock-tile-sm"></div>
+              <div class="mock-tile-sm"></div>
+            </div>
+            <h3>Eclipse Realms <span class="pill">PS5</span></h3>
+            <p class="muted">Play pill · Options menu · Last played 2h ago · 14h total · 3 info cards · 4 dock tiles</p>
+          </div>
+
+          <div class="preview-pane" data-pane="library">
+            <div class="mock-split">
+              <div class="mock-sidebar">
+                <div class="mock-pill active">All Consoles</div>
+                <div class="mock-pill">PS5</div>
+                <div class="mock-pill">PS4</div>
+                <div class="mock-pill">Xbox Series</div>
+                <div class="mock-pill">Xbox 360</div>
+              </div>
+              <div class="mock-list">
+                <div class="mock-row"><span>Eclipse Realms</span><span class="pill">PS5</span></div>
+                <div class="mock-row"><span>Verdant Horizon</span><span class="pill">PS4</span></div>
+                <div class="mock-row"><span>Nebula Drift</span><span class="pill">Xbox Series</span></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="preview-pane" data-pane="emulators">
+            <div class="mock-list">
+              <div class="mock-row"><span>shadPS4 (PS4 / PS5)</span><span class="pill pill-accent">Installed</span></div>
+              <div class="mock-row"><span>Xenia Canary (Xbox 360)</span><span class="pill pill-accent">Installed</span></div>
+              <div class="mock-row"><span>SharpEmu / External Runner</span><span class="pill">Not found</span></div>
+            </div>
+          </div>
+
+          <div class="preview-pane" data-pane="settings">
+            <div class="mock-list">
+              <div class="mock-row"><span>Controller</span><span class="pill pill-accent">Connected</span></div>
+              <div class="mock-row"><span>Swap Confirm / Back</span><span class="pill">Off</span></div>
+              <div class="mock-row"><span>Pass --fullscreen on Launch</span><span class="pill pill-accent">On</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6. Supported Consoles -->
+    <section class="section" id="consoles">
+      <div class="container">
+        <div class="section-head reveal">
+          <span class="section-tag">Consoles</span>
+          <h2>Honest compatibility, clear expectations.</h2>
+          <p>UniEmu dispatches each console to the external emulator you configure.</p>
+        </div>
+
+        <div class="consoles-grid">
+          <article class="glass-card console-card reveal">
+            <div class="console-top">
+              <span class="console-badge">PS5</span>
+              <span class="status-badge">Experimental</span>
+            </div>
+            <h3>PlayStation 5</h3>
+            <p class="emu-names">KytyPS5 · shadPS4 (future)</p>
+            <p class="console-note">PS5 emulation is very early; only a small number of games run.</p>
+          </article>
+
+          <article class="glass-card console-card reveal">
+            <div class="console-top">
+              <span class="console-badge">PS4</span>
+              <span class="status-badge status-active">Active</span>
+            </div>
+            <h3>PlayStation 4</h3>
+            <p class="emu-names">shadPS4 · fpPS4</p>
+            <p class="console-note">Rapidly maturing compatibility for .pkg and .bin titles.</p>
+          </article>
+
+          <article class="glass-card console-card reveal">
+            <div class="console-top">
+              <span class="console-badge">Xbox Series</span>
+              <span class="status-badge">Early</span>
+            </div>
+            <h3>Xbox Series X|S</h3>
+            <p class="emu-names">External Runner</p>
+            <p class="console-note">Waiting for a usable emulator.</p>
+          </article>
+
+          <article class="glass-card console-card reveal">
+            <div class="console-top">
+              <span class="console-badge">Xbox One</span>
+              <span class="status-badge">Experimental</span>
+            </div>
+            <h3>Xbox One</h3>
+            <p class="emu-names">SharpEmu · XWine1 (upcoming)</p>
+            <p class="console-note">Ready to launch external Windows compatibility runners as they mature.</p>
+          </article>
+
+          <article class="glass-card console-card reveal">
+            <div class="console-top">
+              <span class="console-badge">Xbox 360</span>
+              <span class="status-badge status-active">Mature</span>
+            </div>
+            <h3>Xbox 360</h3>
+            <p class="emu-names">Xenia · Xenia Canary</p>
+            <p class="console-note">Broad compatibility for .xex and .iso backups with Vulkan/D3D12.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- 7. How It Works -->
+    <section class="section" id="how-it-works">
+      <div class="container">
+        <div class="section-head reveal">
+          <span class="section-tag">Workflow</span>
+          <h2>Up and playing in four steps.</h2>
+        </div>
+
+        <div class="steps-wrapper">
+          <svg class="steps-line" viewBox="0 0 1000 4" preserveAspectRatio="none" aria-hidden="true">
+            <line x1="0" y1="2" x2="1000" y2="2" stroke="rgba(90,162,255,0.22)" stroke-width="2"/>
+            <line id="steps-progress" x1="0" y1="2" x2="1000" y2="2" stroke="#5aa2ff" stroke-width="3" stroke-dasharray="1000" stroke-dashoffset="1000"/>
+          </svg>
+
+          <div class="steps-grid">
+            <div class="glass-card step-card reveal">
+              <span class="step-num">01</span>
+              <h3>Install UniEmu</h3>
+              <p>Run the Windows Setup installer or extract the portable ZIP anywhere.</p>
+            </div>
+            <div class="glass-card step-card reveal">
+              <span class="step-num">02</span>
+              <h3>Add Your Emulators</h3>
+              <p>Point UniEmu to shadPS4, Xenia, or other external emulator executables.</p>
+            </div>
+            <div class="glass-card step-card reveal">
+              <span class="step-num">03</span>
+              <h3>Scan Game Folders</h3>
+              <p>Select your ROM folders; UniEmu indexes titles and consoles in the background.</p>
+            </div>
+            <div class="glass-card step-card reveal">
+              <span class="step-num">04</span>
+              <h3>Press Play</h3>
+              <p>Pick a tile with your controller or keyboard and launch straight into the game.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 8. Download Section -->
+    <section class="section" id="download">
+      <div class="container">
+        <div class="glass-card download-card reveal">
+          <div class="download-info">
+            <span class="section-tag">Download</span>
+            <h2>Get UniEmu for Windows 11</h2>
+            <p class="download-meta" id="release-meta">Checking latest GitHub release…</p>
+
+            <div class="download-buttons">
+              <a href="https://github.com/jojin1709/uniemu/releases/latest" target="_blank" rel="noopener" class="btn btn-primary btn-lg" id="btn-setup">
+                Download Setup (.exe)
+              </a>
+              <a href="https://github.com/jojin1709/uniemu/releases/latest" target="_blank" rel="noopener" class="btn btn-glass btn-lg" id="btn-portable">
+                Portable .zip
+              </a>
+              <a href="https://github.com/jojin1709/uniemu/releases" target="_blank" rel="noopener" class="btn btn-ghost btn-lg">
+                All releases
+              </a>
+            </div>
+
+            <div class="req-grid">
+              <div>
+                <h4>System Requirements</h4>
+                <p>Windows 10/11 64-bit, GPU with Vulkan support for external emulators.</p>
+              </div>
+              <div>
+                <h4>SmartScreen Note</h4>
+                <p>Windows may show a SmartScreen warning for new unsigned apps. Click <strong>More info</strong>, then <strong>Run anyway</strong>.</p>
+              </div>
+            </div>
+            <p class="muted" style="margin-top: 16px; font-size: 13px;">
+              <a href="https://slint.dev" target="_blank" rel="noopener" style="color: var(--accent); font-weight: 600;">Made with Slint</a> · Source-available under the <a href="https://github.com/jojin1709/uniemu/blob/main/LICENSE" target="_blank" rel="noopener" style="color: var(--accent);">UniEmu Source-Available License v1.0</a>
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 9. For Developers -->
+    <section class="section" id="developers">
+      <div class="container">
+        <div class="section-head reveal">
+          <span class="section-tag">For Developers</span>
+          <h2>Clean 4-crate Rust workspace.</h2>
+          <p>Build from source or extend UniEmu with new emulator backends via the <code>EmulatorCore</code> trait.</p>
+        </div>
+
+        <div class="dev-grid">
+          <div class="glass-card code-card reveal">
+            <div class="code-header">
+              <span>Build &amp; Run Commands</span>
+              <button class="copy-btn" id="copy-cmds" type="button">Copy</button>
+            </div>
+            <pre><code id="dev-code">git clone https://github.com/jojin1709/uniemu.git
+cd uniemu
+cargo run -p launcher
+cargo test --workspace
+cargo build --release -p launcher</code></pre>
+          </div>
+
+          <div class="glass-card table-card reveal">
+            <table>
+              <thead>
+                <tr>
+                  <th>Crate</th>
+                  <th>Responsibility</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><code>emu-core</code></td>
+                  <td><code>EmulatorCore</code> trait, <code>Console</code>, <code>Game</code>, <code>Registry</code>, and <code>ExternalCore</code></td>
+                </tr>
+                <tr>
+                  <td><code>library</code></td>
+                  <td>SQLite persistence, folder scanner, playtime &amp; last-played tracking</td>
+                </tr>
+                <tr>
+                  <td><code>settings</code></td>
+                  <td>JSON <code>settings.json</code> persistence for emulators, folders &amp; controller</td>
+                </tr>
+                <tr>
+                  <td><code>launcher</code></td>
+                  <td>Slint desktop UI, cover artwork generator, and <code>gilrs</code> gamepad bridge</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 10. FAQ -->
+    <section class="section" id="faq">
+      <div class="container">
+        <div class="section-head reveal">
+          <span class="section-tag">FAQ</span>
+          <h2>Common questions.</h2>
+        </div>
+
+        <div class="faq-list">
+          <div class="glass-card faq-item reveal">
+            <button class="faq-q" aria-expanded="false">
+              <span>Does UniEmu include emulators or games?</span>
+              <span class="faq-icon" aria-hidden="true">+</span>
+            </button>
+            <div class="faq-a" hidden>
+              <p>No. UniEmu is strictly a launcher/frontend. It does not bundle emulators, BIOS, firmware, encryption keys, or games.</p>
+            </div>
+          </div>
+
+          <div class="glass-card faq-item reveal">
+            <button class="faq-q" aria-expanded="false">
+              <span>Will all PS5 games work?</span>
+              <span class="faq-icon" aria-hidden="true">+</span>
+            </button>
+            <div class="faq-a" hidden>
+              <p>No, compatibility depends entirely on the external emulator you configure. PS5 emulation is still very early and only a small number of titles run.</p>
+            </div>
+          </div>
+
+          <div class="glass-card faq-item reveal">
+            <button class="faq-q" aria-expanded="false">
+              <span>Do I need a VM?</span>
+              <span class="faq-icon" aria-hidden="true">+</span>
+            </button>
+            <div class="faq-a" hidden>
+              <p>No, UniEmu runs natively on Windows 10/11 x86_64 as a pure Rust desktop application.</p>
+            </div>
+          </div>
+
+          <div class="glass-card faq-item reveal">
+            <button class="faq-q" aria-expanded="false">
+              <span>Where is my data stored?</span>
+              <span class="faq-icon" aria-hidden="true">+</span>
+            </button>
+            <div class="faq-a" hidden>
+              <p>Your <code>settings.json</code> and <code>library.db</code> are stored in <code>%APPDATA%\UniEmu</code> (or <code>%LOCALAPPDATA%\UniEmu</code>), so uninstalling the app does not delete your library.</p>
+            </div>
+          </div>
+
+          <div class="glass-card faq-item reveal">
+            <button class="faq-q" aria-expanded="false">
+              <span>Is it legal?</span>
+              <span class="faq-icon" aria-hidden="true">+</span>
+            </button>
+            <div class="faq-a" hidden>
+              <p>The launcher itself is completely legal open-source software. You must use your own legally obtained game backups, emulators, and firmware.</p>
+            </div>
+          </div>
+
+          <div class="glass-card faq-item reveal">
+            <button class="faq-q" aria-expanded="false">
+              <span>Can native PS5 or Xbox cores be added later?</span>
+              <span class="faq-icon" aria-hidden="true">+</span>
+            </button>
+            <div class="faq-a" hidden>
+              <p>Yes. Every backend implements the <code>EmulatorCore</code> trait in <code>emu-core</code>, so native cores can plug into <code>Registry</code> alongside external process runners.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 11. Legal Disclaimer -->
+    <section class="section section-compact">
+      <div class="container">
+        <div class="glass-card legal-box reveal">
+          <h3>Legal Disclaimer</h3>
+          <p>
+            UniEmu is an independent source-available project and is not affiliated with, endorsed by, or sponsored by Sony Interactive Entertainment or Microsoft Corporation. All console names and trademarks belong to their respective owners and are used strictly as plain-text compatibility labels.
+          </p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- 12. Footer -->
+  <footer class="footer">
+    <div class="container footer-inner">
+      <div class="footer-brand">
+        <img src="./assets/logo.svg" alt="UniEmu" width="118" height="26">
+        <p>Developed by <strong>JOJIN JOHN</strong> · <span id="year">2026</span></p>
+      </div>
+      <div class="footer-links">
+        <a href="https://github.com/jojin1709/uniemu" target="_blank" rel="noopener">GitHub</a>
+        <a href="https://github.com/jojin1709/uniemu/releases" target="_blank" rel="noopener">Releases</a>
+        <a href="https://github.com/jojin1709/uniemu/issues" target="_blank" rel="noopener">Issues</a>
+        <a href="https://github.com/jojin1709/uniemu/blob/main/LICENSE" target="_blank" rel="noopener">License</a>
+        <a href="https://slint.dev" target="_blank" rel="noopener">Made with Slint</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="./js/main.js" defer></script>
+</body>
+</html>

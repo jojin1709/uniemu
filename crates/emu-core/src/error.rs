@@ -1,3 +1,4 @@
+﻿// Copyright (c) 2026 JOJIN JOHN. All rights reserved. See LICENSE.
 use crate::Console;
 use std::path::PathBuf;
 use thiserror::Error;
