@@ -1,0 +1,57 @@
+import { Theme } from "../theme.slint";
+
+export component GlassCard inherits Rectangle {
+    in property <bool> focused: false;
+    in property <bool> interactive: false;
+    in property <length> corner-radius: Theme.radius-card;
+    callback clicked();
+
+    border-radius: corner-radius;
+    background: touch.has-hover && interactive ? Theme.glass-bg-hover : (focused ? Theme.glass-bg-active : Theme.glass-bg);
+    border-width: focused ? 2px : 1px;
+    border-color: focused ? Theme.text-primary : (touch.has-hover && interactive ? #ffffff33 : Theme.glass-border);
+    drop-shadow-blur: focused ? 18px : 0px;
+    drop-shadow-color: focused ? Theme.accent-blue-soft : transparent;
+
+    animate background, border-color, drop-shadow-blur {
+        duration: 140ms;
+        easing: ease-out;
+    }
+
+    touch := TouchArea {
+        enabled: interactive;
+        mouse-cursor: interactive ? pointer : default;
+        clicked => { root.clicked(); }
+    }
+}
+
+export component IconButton inherits Rectangle {
+    in property <image> icon;
+    in property <length> icon-size: 18px;
+    in property <bool> focused: false;
+    in property <bool> circular: true;
+    callback clicked();
+
+    width: 36px;
+    height: 36px;
+    border-radius: circular ? 18px : 10px;
+    background: touch.has-hover || focused ? Theme.glass-bg-hover : transparent;
+    border-width: focused ? 1.5px : 0px;
+    border-color: focused ? Theme.accent-blue : transparent;
+
+    animate background { duration: 120ms; easing: ease-out; }
+
+    Image {
+        source: icon;
+        width: icon-size;
+        height: icon-size;
+        colorize: touch.has-hover || focused ? Theme.text-primary : #ffffffcc;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+}

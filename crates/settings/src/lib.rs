@@ -1,0 +1,187 @@
+//! JSON-persisted application settings for emulators, game folders, and controller options.
+
+use emu_core::{Console, ExternalCore, Registry};
+use serde::{Deserialize, Serialize};
+use std::path::{Path, PathBuf};
+use std::sync::Arc;
+use thiserror::Error;
+
+/// Errors returned while loading or saving settings.
+#[derive(Debug, Error)]
+pub enum SettingsError {
+    #[error("I/O error accessing settings file: {0}")]
+    Io(#[from] std::io::Error),
+
+    #[error("Failed to parse or serialize settings JSON: {0}")]
+    Json(#[from] serde_json::Error),
+}
+
+/// Configuration for a single external emulator executable.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct EmulatorConfig {
+    pub id: String,
+    pub name: String,
+    pub consoles: Vec<Console>,
+    pub executable: Option<PathBuf>,
+    pub default_args: Vec<String>,
+}
+
+/// Gamepad / controller preferences.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct ControllerSettings {
+    pub enabled: bool,
+    pub deadzone: f32,
+    pub swap_confirm_cancel: bool,
+}
+
+impl Default for ControllerSettings {
+    fn default() -> Self {
+        Self {
+            enabled: true,
+            deadzone: 0.28,
+            swap_confirm_cancel: false,
+        }
+    }
+}
+
+/// Root settings persisted to `settings.json`.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct AppSettings {
+    pub emulators: Vec<EmulatorConfig>,
+    pub game_folders: Vec<PathBuf>,
+    #[serde(default)]
+    pub controller: ControllerSettings,
+    #[serde(default)]
+    pub fullscreen_on_launch: bool,
+}
+
+impl Default for AppSettings {
+    fn default() -> Self {
+        Self {
+            emulators: vec![
+                EmulatorConfig {
+                    id: "shadps4".to_string(),
+                    name: "shadPS4".to_string(),
+                    consoles: vec![Console::Ps4, Console::Ps5],
+                    executable: None,
+                    default_args: vec!["{game}".to_string()],
+                },
+                EmulatorConfig {
+                    id: "xenia".to_string(),
+                    name: "Xenia Canary".to_string(),
+                    consoles: vec![Console::Xbox360],
+                    executable: None,
+                    default_args: vec!["--fullscreen".to_string(), "{game}".to_string()],
+                },
+                EmulatorConfig {
+                    id: "xboxone-ext".to_string(),
+                    name: "Xbox One Runner".to_string(),
+                    consoles: vec![Console::XboxOne],
+                    executable: None,
+                    default_args: vec!["{game}".to_string()],
+                },
+                EmulatorConfig {
+                    id: "xboxseries-ext".to_string(),
+                    name: "Xbox Series Runner".to_string(),
+                    consoles: vec![Console::XboxSeries],
+                    executable: None,
+                    default_args: vec!["{game}".to_string()],
+                },
+            ],
+            game_folders: Vec::new(),
+            controller: ControllerSettings::default(),
+            fullscreen_on_launch: false,
+        }
+    }
+}
+
+impl AppSettings {
+    /// Loads settings from `path`, returning defaults if the file does not exist yet.
+    pub fn load_or_default(path: &Path) -> Result<Self, SettingsError> {
+        if !path.exists() {
+            return Ok(Self::default());
+        }
+        let raw = std::fs::read_to_string(path)?;
+        let parsed: Self = serde_json::from_str(&raw)?;
+        Ok(parsed)
+    }
+
+    /// Saves settings to `path`, creating parent directories if needed.
+    pub fn save(&self, path: &Path) -> Result<(), SettingsError> {
+        if let Some(parent) = path.parent() {
+            if !parent.as_os_str().is_empty() {
+                std::fs::create_dir_all(parent)?;
+            }
+        }
+        let json = serde_json::to_string_pretty(self)?;
+        std::fs::write(path, json)?;
+        Ok(())
+    }
+
+    /// Updates the executable path for an emulator by ID.
+    pub fn set_emulator_path(&mut self, emulator_id: &str, exe: Option<PathBuf>) -> bool {
+        if let Some(emu) = self.emulators.iter_mut().find(|e| e.id == emulator_id) {
+            emu.executable = exe;
+            return true;
+        }
+        false
+    }
+
+    /// Builds an [`emu_core::Registry`] from the configured external emulators.
+    pub fn build_registry(&self) -> Registry {
+        let mut registry = Registry::new();
+        for emu in &self.emulators {
+            let core = ExternalCore::new(
+                emu.id.clone(),
+                emu.name.clone(),
+                emu.consoles.clone(),
+                emu.executable.clone(),
+                emu.default_args.clone(),
+            );
+            registry.register(Arc::new(core));
+        }
+        registry
+    }
+}
+
+/// Returns the platform-appropriate UniEmu data directory.
+pub fn default_data_dir() -> PathBuf {
+    #[cfg(target_os = "windows")]
+    {
+        if let Ok(local) = std::env::var("LOCALAPPDATA") {
+            return PathBuf::from(local).join("UniEmu");
+        }
+    }
+    if let Ok(xdg) = std::env::var("XDG_DATA_HOME") {
+        return PathBuf::from(xdg).join("uniemu");
+    }
+    if let Ok(home) = std::env::var("HOME") {
+        return PathBuf::from(home).join(".local").join("share").join("uniemu");
+    }
+    PathBuf::from(".uniemu")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn settings_roundtrip_and_registry() {
+        let temp = std::env::temp_dir().join("uniemu_settings_test.json");
+        let _ = std::fs::remove_file(&temp);
+
+        let mut settings = AppSettings::default();
+        assert!(settings.set_emulator_path("shadps4", Some(PathBuf::from("C:/emus/shadps4.exe"))));
+        settings.game_folders.push(PathBuf::from("D:/Games"));
+        settings.save(&temp).expect("save settings");
+
+        let loaded = AppSettings::load_or_default(&temp).expect("load settings");
+        assert_eq!(loaded, settings);
+
+        let registry = loaded.build_registry();
+        let ps4_core = registry.get_for_console(Console::Ps4).expect("ps4 core");
+        assert_eq!(ps4_core.id(), "shadps4");
+
+        let _ = std::fs::remove_file(&temp);
+    }
+}

@@ -1,0 +1,227 @@
+import { Theme } from "../theme.slint";
+import { LineEdit } from "std-widgets.slint";
+
+export component GameOptionsOverlay inherits Rectangle {
+    in property <string> game-id;
+    in property <string> game-title;
+    in property <string> game-console;
+    in property <bool> is-favorite;
+    in-out property <string> launch-args;
+
+    callback toggle-favorite(string);
+    callback save-launch-args(string, string);
+    callback change-cover(string);
+    callback remove-game(string);
+    callback close();
+
+    width: 100%;
+    height: 100%;
+    background: #03060dcc;
+
+    TouchArea {
+        clicked => { root.close(); }
+    }
+
+    Rectangle {
+        width: 480px;
+        height: 430px;
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+        border-radius: Theme.radius-tile;
+        background: #0d1628f2;
+        border-width: 1px;
+        border-color: #ffffff24;
+        drop-shadow-blur: 32px;
+        drop-shadow-color: #00000099;
+
+        TouchArea {} // absorb clicks inside modal
+
+        VerticalLayout {
+            padding: 26px;
+            spacing: 18px;
+
+            HorizontalLayout {
+                alignment: space-between;
+                VerticalLayout {
+                    spacing: 2px;
+                    Text {
+                        text: game-title;
+                        font-size: 22px;
+                        font-weight: 700;
+                        color: Theme.text-primary;
+                    }
+                    Text {
+                        text: game-console + " · Game Options";
+                        font-size: 13px;
+                        color: Theme.text-secondary;
+                    }
+                }
+
+                Rectangle {
+                    width: 34px;
+                    height: 34px;
+                    border-radius: 17px;
+                    background: cls-ta.has-hover ? #ffffff22 : #ffffff10;
+                    cls-ta := TouchArea {
+                        mouse-cursor: pointer;
+                        clicked => { root.close(); }
+                    }
+                    Image {
+                        source: @image-url("../icons/close.svg");
+                        width: 16px;
+                        height: 16px;
+                        colorize: Theme.text-primary;
+                        x: (parent.width - self.width) / 2;
+                        y: (parent.height - self.height) / 2;
+                    }
+                }
+            }
+
+            Rectangle { height: 1px; background: Theme.glass-border; }
+
+            // Favorite toggle row
+            Rectangle {
+                height: 48px;
+                border-radius: 12px;
+                background: fav-ta.has-hover ? Theme.glass-bg-hover : Theme.glass-bg;
+                border-width: 1px;
+                border-color: Theme.glass-border;
+                fav-ta := TouchArea {
+                    mouse-cursor: pointer;
+                    clicked => { root.toggle-favorite(game-id); }
+                }
+                HorizontalLayout {
+                    padding-left: 16px;
+                    padding-right: 16px;
+                    spacing: 12px;
+                    VerticalLayout {
+                        alignment: center;
+                        Image {
+                            source: is-favorite ? @image-url("../icons/star-filled.svg") : @image-url("../icons/star.svg");
+                            width: 18px;
+                            height: 18px;
+                            colorize: is-favorite ? Theme.accent-blue : Theme.text-secondary;
+                        }
+                    }
+                    Text {
+                        horizontal-stretch: 1;
+                        text: is-favorite ? "Remove from Favorites" : "Add to Favorites";
+                        font-size: 14px;
+                        font-weight: 600;
+                        color: Theme.text-primary;
+                        vertical-alignment: center;
+                    }
+                }
+            }
+
+            // Per-game launch args
+            VerticalLayout {
+                spacing: 8px;
+                Text {
+                    text: "Per-game Launch Arguments";
+                    font-size: 13px;
+                    font-weight: 600;
+                    color: Theme.text-secondary;
+                }
+                HorizontalLayout {
+                    spacing: 10px;
+                    LineEdit {
+                        horizontal-stretch: 1;
+                        text <=> root.launch-args;
+                        placeholder-text: "e.g. --fps=60 --fullscreen";
+                    }
+                    Rectangle {
+                        width: 82px;
+                        height: 36px;
+                        border-radius: 10px;
+                        background: sv-ta.has-hover ? #5aa2ff44 : #5aa2ff28;
+                        border-width: 1px;
+                        border-color: #5aa2ff88;
+                        sv-ta := TouchArea {
+                            mouse-cursor: pointer;
+                            clicked => { root.save-launch-args(game-id, root.launch-args); }
+                        }
+                        Text {
+                            text: "Save";
+                            font-size: 13px;
+                            font-weight: 600;
+                            color: Theme.text-primary;
+                            horizontal-alignment: center;
+                            vertical-alignment: center;
+                        }
+                    }
+                }
+            }
+
+            // Change cover button
+            Rectangle {
+                height: 48px;
+                border-radius: 12px;
+                background: cov-ta.has-hover ? Theme.glass-bg-hover : Theme.glass-bg;
+                border-width: 1px;
+                border-color: Theme.glass-border;
+                cov-ta := TouchArea {
+                    mouse-cursor: pointer;
+                    clicked => { root.change-cover(game-id); }
+                }
+                HorizontalLayout {
+                    padding-left: 16px;
+                    padding-right: 16px;
+                    spacing: 12px;
+                    VerticalLayout {
+                        alignment: center;
+                        Image {
+                            source: @image-url("../icons/image.svg");
+                            width: 18px;
+                            height: 18px;
+                            colorize: Theme.text-secondary;
+                        }
+                    }
+                    Text {
+                        horizontal-stretch: 1;
+                        text: "Change Cover Art...";
+                        font-size: 14px;
+                        font-weight: 600;
+                        color: Theme.text-primary;
+                        vertical-alignment: center;
+                    }
+                }
+            }
+
+            // Remove from library
+            Rectangle {
+                height: 48px;
+                border-radius: 12px;
+                background: rem-ta.has-hover ? #ef444430 : #ef444418;
+                border-width: 1px;
+                border-color: #ef444455;
+                rem-ta := TouchArea {
+                    mouse-cursor: pointer;
+                    clicked => { root.remove-game(game-id); }
+                }
+                HorizontalLayout {
+                    padding-left: 16px;
+                    padding-right: 16px;
+                    spacing: 12px;
+                    VerticalLayout {
+                        alignment: center;
+                        Image {
+                            source: @image-url("../icons/trash.svg");
+                            width: 18px;
+                            height: 18px;
+                            colorize: #fca5a5;
+                        }
+                    }
+                    Text {
+                        horizontal-stretch: 1;
+                        text: "Remove from Library";
+                        font-size: 14px;
+                        font-weight: 600;
+                        color: #fecaca;
+                        vertical-alignment: center;
+                    }
+                }
+            }
+        }
+    }
+}

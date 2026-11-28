@@ -1,0 +1,237 @@
+import { Theme } from "../theme.slint";
+import { ActiveScreen } from "../types.slint";
+
+export component QuickSettingsPanel inherits Rectangle {
+    in property <bool> is-open: false;
+    in property <bool> controller-connected: false;
+    in property <string> controller-name: "No Controller";
+    in property <bool> swap-confirm-cancel: false;
+    in property <bool> fullscreen-on-launch: false;
+
+    callback close();
+    callback toggle-swap-buttons();
+    callback toggle-fullscreen-launch();
+    callback scan-library();
+    callback open-emulators();
+
+    width: 100%;
+    height: 100%;
+    visible: is-open;
+    background: #03060d99;
+
+    TouchArea {
+        clicked => { root.close(); }
+    }
+
+    Rectangle {
+        width: 360px;
+        height: 100%;
+        x: is-open ? parent.width - self.width : parent.width;
+        background: #0a1222f4;
+        border-width: 1px;
+        border-color: #ffffff1f;
+
+        animate x { duration: 180ms; easing: ease-out; }
+
+        TouchArea {} // absorb clicks inside drawer
+
+        VerticalLayout {
+            padding: 26px;
+            spacing: 18px;
+
+            HorizontalLayout {
+                alignment: space-between;
+                Text {
+                    text: "Quick Settings";
+                    font-size: 22px;
+                    font-weight: 700;
+                    color: Theme.text-primary;
+                    vertical-alignment: center;
+                }
+                Rectangle {
+                    width: 34px;
+                    height: 34px;
+                    border-radius: 17px;
+                    background: cl-ta.has-hover ? #ffffff22 : #ffffff10;
+                    cl-ta := TouchArea {
+                        mouse-cursor: pointer;
+                        clicked => { root.close(); }
+                    }
+                    Image {
+                        source: @image-url("../icons/close.svg");
+                        width: 16px;
+                        height: 16px;
+                        colorize: Theme.text-primary;
+                        x: (parent.width - self.width) / 2;
+                        y: (parent.height - self.height) / 2;
+                    }
+                }
+            }
+
+            Rectangle { height: 1px; background: Theme.glass-border; }
+
+            // Controller status card
+            Rectangle {
+                height: 70px;
+                border-radius: Theme.radius-card;
+                background: Theme.glass-bg;
+                border-width: 1px;
+                border-color: Theme.glass-border;
+
+                HorizontalLayout {
+                    padding: 16px;
+                    spacing: 12px;
+
+                    VerticalLayout {
+                        alignment: center;
+                        Image {
+                            source: @image-url("../icons/controller.svg");
+                            width: 22px;
+                            height: 22px;
+                            colorize: Theme.text-primary;
+                        }
+                    }
+
+                    VerticalLayout {
+                        horizontal-stretch: 1;
+                        alignment: center;
+                        spacing: 2px;
+                        Text {
+                            text: "Controller";
+                            font-size: 12px;
+                            color: Theme.text-muted;
+                        }
+                        HorizontalLayout {
+                            spacing: 8px;
+                            Text {
+                                text: controller-connected ? controller-name : "Disconnected";
+                                font-size: 14px;
+                                font-weight: 600;
+                                color: Theme.text-primary;
+                            }
+                            VerticalLayout {
+                                alignment: center;
+                                Rectangle {
+                                    width: 8px;
+                                    height: 8px;
+                                    border-radius: 4px;
+                                    background: controller-connected ? Theme.status-connected : Theme.status-disconnected;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Toggle: Swap confirm/cancel
+            Rectangle {
+                height: 52px;
+                border-radius: 12px;
+                background: sw-ta.has-hover ? Theme.glass-bg-hover : Theme.glass-bg;
+                border-width: 1px;
+                border-color: Theme.glass-border;
+                sw-ta := TouchArea {
+                    mouse-cursor: pointer;
+                    clicked => { root.toggle-swap-buttons(); }
+                }
+                HorizontalLayout {
+                    padding-left: 16px;
+                    padding-right: 16px;
+                    Text {
+                        horizontal-stretch: 1;
+                        text: "Swap Confirm / Back";
+                        font-size: 14px;
+                        color: Theme.text-primary;
+                        vertical-alignment: center;
+                    }
+                    Text {
+                        text: swap-confirm-cancel ? "On" : "Off";
+                        font-size: 13px;
+                        font-weight: 700;
+                        color: swap-confirm-cancel ? Theme.accent-blue : Theme.text-muted;
+                        vertical-alignment: center;
+                    }
+                }
+            }
+
+            // Toggle: Fullscreen on launch
+            Rectangle {
+                height: 52px;
+                border-radius: 12px;
+                background: fs-ta.has-hover ? Theme.glass-bg-hover : Theme.glass-bg;
+                border-width: 1px;
+                border-color: Theme.glass-border;
+                fs-ta := TouchArea {
+                    mouse-cursor: pointer;
+                    clicked => { root.toggle-fullscreen-launch(); }
+                }
+                HorizontalLayout {
+                    padding-left: 16px;
+                    padding-right: 16px;
+                    Text {
+                        horizontal-stretch: 1;
+                        text: "Pass --fullscreen on Launch";
+                        font-size: 14px;
+                        color: Theme.text-primary;
+                        vertical-alignment: center;
+                    }
+                    Text {
+                        text: fullscreen-on-launch ? "On" : "Off";
+                        font-size: 13px;
+                        font-weight: 700;
+                        color: fullscreen-on-launch ? Theme.accent-blue : Theme.text-muted;
+                        vertical-alignment: center;
+                    }
+                }
+            }
+
+            // Rescan library
+            Rectangle {
+                height: 48px;
+                border-radius: 12px;
+                background: sc-ta.has-hover ? #5aa2ff38 : #5aa2ff22;
+                border-width: 1px;
+                border-color: #5aa2ff88;
+                sc-ta := TouchArea {
+                    mouse-cursor: pointer;
+                    clicked => {
+                        root.scan-library();
+                        root.close();
+                    }
+                }
+                Text {
+                    text: "Rescan Game Folders";
+                    font-size: 14px;
+                    font-weight: 600;
+                    color: Theme.text-primary;
+                    horizontal-alignment: center;
+                    vertical-alignment: center;
+                }
+            }
+
+            // Open Emulators screen
+            Rectangle {
+                height: 48px;
+                border-radius: 12px;
+                background: em-ta.has-hover ? Theme.glass-bg-hover : Theme.glass-bg;
+                border-width: 1px;
+                border-color: Theme.glass-border;
+                em-ta := TouchArea {
+                    mouse-cursor: pointer;
+                    clicked => {
+                        root.open-emulators();
+                        root.close();
+                    }
+                }
+                Text {
+                    text: "Configure Emulators...";
+                    font-size: 14px;
+                    font-weight: 600;
+                    color: Theme.text-primary;
+                    horizontal-alignment: center;
+                    vertical-alignment: center;
+                }
+            }
+        }
+    }
+}

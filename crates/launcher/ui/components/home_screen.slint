@@ -1,0 +1,629 @@
+import { Theme } from "../theme.slint";
+import { ActiveScreen, GameItem, HomeFocusZone } from "../types.slint";
+import { GlassCard } from "glass_card.slint";
+
+export component HomeScreen inherits Rectangle {
+    in property <[GameItem]> games;
+    in-out property <int> selected-index: 0;
+    in-out property <HomeFocusZone> focus-zone: HomeFocusZone.tiles;
+    in-out property <int> action-index: 0;
+    in-out property <int> info-index: 0;
+    in-out property <int> dock-index: 0;
+    in property <bool> controller-connected: false;
+    in property <string> controller-name: "No Controller";
+
+    callback select-game(int);
+    callback play-game(int);
+    callback open-options(int);
+    callback open-library();
+    callback navigate(ActiveScreen);
+    callback open-controller-info();
+
+    // Index of the game whose metadata is shown (clamped to games.length - 1 if grid tile is focused)
+    property <int> display-game-idx: games.length == 0
+        ? -1
+        : (selected-index >= games.length ? games.length - 1 : selected-index);
+
+    property <GameItem> current-game: display-game-idx >= 0 ? games[display-game-idx] : {
+        id: "",
+        title: "No Games Found",
+        console: "UniEmu",
+        console_id: "",
+        last_played_text: "Add a game folder in Emulators & Folders",
+        playtime_text: "0h total",
+        latest_update: "—",
+        achievements_text: "—",
+        is_favorite: false,
+        launch_args: "",
+        rom_path: "",
+    };
+
+    background: transparent;
+
+    VerticalLayout {
+        padding-left: 56px;
+        padding-right: 56px;
+        padding-top: 8px;
+        padding-bottom: 24px;
+        spacing: 18px;
+
+        // 1. Horizontal row of game tiles + trailing Library grid tile
+        Rectangle {
+            height: 196px;
+            clip: true;
+
+            HorizontalLayout {
+                spacing: 14px;
+                alignment: start;
+
+                for game[idx] in games: Rectangle {
+                    property <bool> is-selected: idx == selected-index;
+                    property <bool> is-focused: focus-zone == HomeFocusZone.tiles && is-selected;
+
+                    width: is-selected ? 190px : 112px;
+                    height: 196px;
+
+                    animate width { duration: 160ms; easing: ease-out; }
+
+                    tile := Rectangle {
+                        y: is-selected ? 2px : 14px;
+                        width: is-selected ? 190px : 112px;
+                        height: is-selected ? 190px : 112px;
+                        border-radius: Theme.radius-tile;
+                        clip: true;
+                        opacity: is-selected ? 1.0 : (tile-touch.has-hover ? 0.94 : 0.78);
+                        border-width: is-selected ? 3px : 1px;
+                        border-color: is-focused
+                            ? Theme.text-primary
+                            : (is-selected ? #ffffffdd : #ffffff22);
+                        drop-shadow-blur: is-selected ? 22px : 0px;
+                        drop-shadow-color: is-focused ? #5aa2ffaa : (is-selected ? #5aa2ff66 : transparent);
+                        background: #0d1628;
+
+                        animate y, width, height, opacity, drop-shadow-blur {
+                            duration: 160ms;
+                            easing: ease-out;
+                        }
+
+                        Image {
+                            source: game.cover;
+                            width: 100%;
+                            height: 100%;
+                            image-fit: cover;
+                        }
+
+                        // Subtle favorite badge on top-right
+                        if game.is_favorite: Rectangle {
+                            x: parent.width - 26px;
+                            y: 8px;
+                            width: 18px;
+                            height: 18px;
+                            border-radius: 9px;
+                            background: #050a14aa;
+                            Image {
+                                source: @image-url("../icons/star-filled.svg");
+                                width: 11px;
+                                height: 11px;
+                                colorize: Theme.accent-blue;
+                                horizontal-alignment: center;
+                                vertical-alignment: center;
+                            }
+                        }
+
+                        tile-touch := TouchArea {
+                            mouse-cursor: pointer;
+                            clicked => {
+                                if (is-selected) {
+                                    root.play-game(idx);
+                                } else {
+                                    root.select-game(idx);
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // Last tile: Grid icon tile that opens the full Library
+                Rectangle {
+                    property <bool> is-selected: selected-index == games.length;
+                    property <bool> is-focused: focus-zone == HomeFocusZone.tiles && is-selected;
+
+                    width: is-selected ? 190px : 112px;
+                    height: 196px;
+
+                    animate width { duration: 160ms; easing: ease-out; }
+
+                    Rectangle {
+                        y: is-selected ? 2px : 14px;
+                        width: is-selected ? 190px : 112px;
+                        height: is-selected ? 190px : 112px;
+                        border-radius: Theme.radius-tile;
+                        background: grid-touch.has-hover || is-selected ? Theme.glass-bg-hover : Theme.glass-bg;
+                        border-width: is-selected ? 3px : 1px;
+                        border-color: is-focused ? Theme.text-primary : (is-selected ? #ffffffdd : Theme.glass-border);
+                        opacity: is-selected ? 1.0 : 0.82;
+                        drop-shadow-blur: is-selected ? 22px : 0px;
+                        drop-shadow-color: is-focused ? #5aa2ffaa : transparent;
+
+                        animate y, width, height, opacity, drop-shadow-blur {
+                            duration: 160ms;
+                            easing: ease-out;
+                        }
+
+                        VerticalLayout {
+                            alignment: center;
+                            spacing: 8px;
+
+                            Image {
+                                source: @image-url("../icons/grid.svg");
+                                width: is-selected ? 38px : 28px;
+                                height: is-selected ? 38px : 28px;
+                                colorize: #ffffffdd;
+                                horizontal-alignment: center;
+                            }
+
+                            if is-selected: Text {
+                                text: "Game Library";
+                                font-size: 13px;
+                                font-weight: 600;
+                                color: Theme.text-primary;
+                                horizontal-alignment: center;
+                            }
+                        }
+
+                        grid-touch := TouchArea {
+                            mouse-cursor: pointer;
+                            clicked => { root.open-library(); }
+                        }
+                    }
+                }
+            }
+        }
+
+        // 2. Hero section: Title, Console badge, Play + Options + Last played
+        VerticalLayout {
+            spacing: 10px;
+
+            Text {
+                text: selected-index == games.length ? "Game Library" : current-game.title;
+                font-size: 46px;
+                font-weight: 700;
+                color: Theme.text-primary;
+                overflow: elide;
+            }
+
+            // Console badge pill
+            HorizontalLayout {
+                alignment: start;
+                Rectangle {
+                    height: 28px;
+                    width: badge-row.preferred-width + 20px;
+                    border-radius: 14px;
+                    background: #0a1222cc;
+                    border-width: 1px;
+                    border-color: #ffffff26;
+
+                    badge-row := HorizontalLayout {
+                        padding-left: 10px;
+                        padding-right: 10px;
+                        spacing: 6px;
+                        alignment: center;
+
+                        VerticalLayout {
+                            alignment: center;
+                            Image {
+                                source: @image-url("../icons/controller.svg");
+                                width: 14px;
+                                height: 14px;
+                                colorize: Theme.text-primary;
+                            }
+                        }
+
+                        Text {
+                            text: selected-index == games.length ? "All Consoles" : current-game.console;
+                            font-size: 12px;
+                            font-weight: 600;
+                            color: Theme.text-primary;
+                            vertical-alignment: center;
+                        }
+                    }
+                }
+            }
+
+            // Action row: Play pill, "..." options button, divider, last played
+            HorizontalLayout {
+                padding-top: 6px;
+                spacing: 14px;
+                alignment: start;
+
+                // Play / Open Library primary pill button
+                play-btn := Rectangle {
+                    property <bool> is-focused: focus-zone == HomeFocusZone.actions && action-index == 0;
+                    width: 172px;
+                    height: 48px;
+                    border-radius: Theme.radius-pill;
+                    background: Theme.play-fill;
+                    border-width: is-focused ? 3px : 0px;
+                    border-color: Theme.accent-blue;
+                    drop-shadow-blur: is-focused || play-touch.has-hover ? 26px : 16px;
+                    drop-shadow-color: #5aa2ff77;
+
+                    animate drop-shadow-blur { duration: 150ms; easing: ease-out; }
+
+                    HorizontalLayout {
+                        spacing: 10px;
+                        alignment: center;
+
+                        VerticalLayout {
+                            alignment: center;
+                            Image {
+                                source: selected-index == games.length
+                                    ? @image-url("../icons/grid.svg")
+                                    : @image-url("../icons/play.svg");
+                                width: 16px;
+                                height: 16px;
+                                colorize: Theme.play-text;
+                            }
+                        }
+
+                        Text {
+                            text: selected-index == games.length ? "Open Library" : "Play";
+                            font-size: 16px;
+                            font-weight: 700;
+                            color: Theme.play-text;
+                            vertical-alignment: center;
+                        }
+                    }
+
+                    play-touch := TouchArea {
+                        mouse-cursor: pointer;
+                        clicked => {
+                            if (selected-index == games.length) {
+                                root.open-library();
+                            } else if (display-game-idx >= 0) {
+                                root.play-game(display-game-idx);
+                            }
+                        }
+                    }
+                }
+
+                // Round "..." options button
+                if selected-index < games.length && games.length > 0: Rectangle {
+                    property <bool> is-focused: focus-zone == HomeFocusZone.actions && action-index == 1;
+                    width: 48px;
+                    height: 48px;
+                    border-radius: 24px;
+                    background: opt-touch.has-hover || is-focused ? Theme.glass-bg-hover : Theme.glass-bg;
+                    border-width: is-focused ? 2px : 1px;
+                    border-color: is-focused ? Theme.text-primary : Theme.glass-border;
+                    drop-shadow-blur: is-focused ? 16px : 0px;
+                    drop-shadow-color: Theme.accent-blue-soft;
+
+                    Image {
+                        source: @image-url("../icons/more.svg");
+                        width: 20px;
+                        height: 20px;
+                        colorize: Theme.text-primary;
+                        horizontal-alignment: center;
+                        vertical-alignment: center;
+                    }
+
+                    opt-touch := TouchArea {
+                        mouse-cursor: pointer;
+                        clicked => {
+                            if (display-game-idx >= 0) {
+                                root.open-options(display-game-idx);
+                            }
+                        }
+                    }
+                }
+
+                // Thin vertical divider
+                VerticalLayout {
+                    alignment: center;
+                    padding-left: 6px;
+                    padding-right: 6px;
+                    Rectangle {
+                        width: 1px;
+                        height: 22px;
+                        background: #ffffff2a;
+                    }
+                }
+
+                // Last played & total playtime
+                VerticalLayout {
+                    alignment: center;
+                    Text {
+                        text: selected-index == games.length
+                            ? games.length + " games in library"
+                            : current-game.last_played_text + "  ·  " + current-game.playtime_text;
+                        font-size: 14px;
+                        font-weight: 400;
+                        color: Theme.text-secondary;
+                        vertical-alignment: center;
+                    }
+                }
+            }
+        }
+
+        // 3. Row of 3 glass info cards
+        HorizontalLayout {
+            padding-top: 6px;
+            spacing: 14px;
+            alignment: start;
+
+            // Card 1: Latest update
+            GlassCard {
+                width: 210px;
+                height: 68px;
+                interactive: true;
+                focused: focus-zone == HomeFocusZone.info && info-index == 0;
+                clicked => {
+                    if (display-game-idx >= 0) {
+                        root.open-options(display-game-idx);
+                    }
+                }
+
+                HorizontalLayout {
+                    padding-left: 16px;
+                    padding-right: 16px;
+                    spacing: 14px;
+
+                    VerticalLayout {
+                        alignment: center;
+                        Image {
+                            source: @image-url("../icons/update.svg");
+                            width: 22px;
+                            height: 22px;
+                            colorize: #ffffffcc;
+                        }
+                    }
+
+                    VerticalLayout {
+                        alignment: center;
+                        spacing: 2px;
+                        Text {
+                            text: "Latest update";
+                            font-size: 12px;
+                            color: Theme.text-secondary;
+                        }
+                        Text {
+                            text: current-game.latest_update;
+                            font-size: 14px;
+                            font-weight: 600;
+                            color: Theme.text-primary;
+                        }
+                    }
+                }
+            }
+
+            // Card 2: Achievements
+            GlassCard {
+                width: 210px;
+                height: 68px;
+                interactive: true;
+                focused: focus-zone == HomeFocusZone.info && info-index == 1;
+
+                HorizontalLayout {
+                    padding-left: 16px;
+                    padding-right: 16px;
+                    spacing: 14px;
+
+                    VerticalLayout {
+                        alignment: center;
+                        Image {
+                            source: @image-url("../icons/trophy.svg");
+                            width: 22px;
+                            height: 22px;
+                            colorize: #ffffffcc;
+                        }
+                    }
+
+                    VerticalLayout {
+                        alignment: center;
+                        spacing: 2px;
+                        Text {
+                            text: "Achievements";
+                            font-size: 12px;
+                            color: Theme.text-secondary;
+                        }
+                        Text {
+                            text: current-game.achievements_text;
+                            font-size: 14px;
+                            font-weight: 600;
+                            color: Theme.text-primary;
+                        }
+                    }
+                }
+            }
+
+            // Card 3: Controller status
+            GlassCard {
+                width: 226px;
+                height: 68px;
+                interactive: true;
+                focused: focus-zone == HomeFocusZone.info && info-index == 2;
+                clicked => { root.open-controller-info(); }
+
+                HorizontalLayout {
+                    padding-left: 16px;
+                    padding-right: 16px;
+                    spacing: 14px;
+
+                    VerticalLayout {
+                        alignment: center;
+                        Image {
+                            source: @image-url("../icons/controller.svg");
+                            width: 22px;
+                            height: 22px;
+                            colorize: #ffffffcc;
+                        }
+                    }
+
+                    VerticalLayout {
+                        alignment: center;
+                        spacing: 2px;
+                        Text {
+                            text: "Controller";
+                            font-size: 12px;
+                            color: Theme.text-secondary;
+                        }
+                        HorizontalLayout {
+                            spacing: 7px;
+                            alignment: start;
+
+                            Text {
+                                text: controller-connected ? "Connected" : "Disconnected";
+                                font-size: 14px;
+                                font-weight: 600;
+                                color: Theme.text-primary;
+                                vertical-alignment: center;
+                            }
+
+                            VerticalLayout {
+                                alignment: center;
+                                Rectangle {
+                                    width: 7px;
+                                    height: 7px;
+                                    border-radius: 3.5px;
+                                    background: controller-connected ? Theme.status-connected : Theme.status-disconnected;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // 4. Dock row of 4 glass tiles: Library, Emulators, Downloads, Store
+        HorizontalLayout {
+            padding-top: 2px;
+            spacing: 14px;
+            alignment: start;
+
+            // Library
+            GlassCard {
+                width: 175px;
+                height: 62px;
+                interactive: true;
+                focused: focus-zone == HomeFocusZone.dock && dock-index == 0;
+                clicked => { root.open-library(); }
+
+                HorizontalLayout {
+                    padding-left: 18px;
+                    spacing: 14px;
+                    alignment: start;
+                    VerticalLayout {
+                        alignment: center;
+                        Image {
+                            source: @image-url("../icons/library.svg");
+                            width: 22px;
+                            height: 22px;
+                            colorize: #ffffffdd;
+                        }
+                    }
+                    Text {
+                        text: "Library";
+                        font-size: 14px;
+                        font-weight: 500;
+                        color: Theme.text-primary;
+                        vertical-alignment: center;
+                    }
+                }
+            }
+
+            // Emulators
+            GlassCard {
+                width: 175px;
+                height: 62px;
+                interactive: true;
+                focused: focus-zone == HomeFocusZone.dock && dock-index == 1;
+                clicked => { root.navigate(ActiveScreen.emulators); }
+
+                HorizontalLayout {
+                    padding-left: 18px;
+                    spacing: 14px;
+                    alignment: start;
+                    VerticalLayout {
+                        alignment: center;
+                        Image {
+                            source: @image-url("../icons/controller.svg");
+                            width: 22px;
+                            height: 22px;
+                            colorize: #ffffffdd;
+                        }
+                    }
+                    Text {
+                        text: "Emulators";
+                        font-size: 14px;
+                        font-weight: 500;
+                        color: Theme.text-primary;
+                        vertical-alignment: center;
+                    }
+                }
+            }
+
+            // Downloads
+            GlassCard {
+                width: 175px;
+                height: 62px;
+                interactive: true;
+                focused: focus-zone == HomeFocusZone.dock && dock-index == 2;
+                clicked => { root.navigate(ActiveScreen.downloads); }
+
+                HorizontalLayout {
+                    padding-left: 18px;
+                    spacing: 14px;
+                    alignment: start;
+                    VerticalLayout {
+                        alignment: center;
+                        Image {
+                            source: @image-url("../icons/downloads.svg");
+                            width: 22px;
+                            height: 22px;
+                            colorize: #ffffffdd;
+                        }
+                    }
+                    Text {
+                        text: "Downloads";
+                        font-size: 14px;
+                        font-weight: 500;
+                        color: Theme.text-primary;
+                        vertical-alignment: center;
+                    }
+                }
+            }
+
+            // Store
+            GlassCard {
+                width: 175px;
+                height: 62px;
+                interactive: true;
+                focused: focus-zone == HomeFocusZone.dock && dock-index == 3;
+                clicked => { root.navigate(ActiveScreen.store); }
+
+                HorizontalLayout {
+                    padding-left: 18px;
+                    spacing: 14px;
+                    alignment: start;
+                    VerticalLayout {
+                        alignment: center;
+                        Image {
+                            source: @image-url("../icons/store.svg");
+                            width: 22px;
+                            height: 22px;
+                            colorize: #ffffffdd;
+                        }
+                    }
+                    Text {
+                        text: "Store";
+                        font-size: 14px;
+                        font-weight: 500;
+                        color: Theme.text-primary;
+                        vertical-alignment: center;
+                    }
+                }
+            }
+        }
+    }
+}

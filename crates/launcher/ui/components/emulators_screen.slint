@@ -1,0 +1,370 @@
+import { Theme } from "../theme.slint";
+import { EmulatorItem } from "../types.slint";
+import { ScrollView } from "std-widgets.slint";
+
+export component EmulatorsScreen inherits Rectangle {
+    in property <[EmulatorItem]> emulators;
+    in property <[string]> game-folders;
+    in property <bool> is-scanning: false;
+
+    callback browse-emulator(string);
+    callback clear-emulator(string);
+    callback add-game-folder();
+    callback remove-game-folder(string);
+    callback scan-folders();
+    callback back();
+
+    width: 100%;
+    height: 100%;
+
+    ScrollView {
+        width: 100%;
+        height: 100%;
+
+        VerticalLayout {
+            padding-left: 52px;
+            padding-right: 52px;
+            padding-top: 12px;
+            padding-bottom: 64px;
+            spacing: 24px;
+
+            // Header row
+            HorizontalLayout {
+                spacing: 16px;
+                alignment: space-between;
+
+                VerticalLayout {
+                    spacing: 4px;
+                    Text {
+                        text: "Emulators & Game Folders";
+                        font-size: 32px;
+                        font-weight: 700;
+                        color: Theme.text-primary;
+                    }
+                    Text {
+                        text: "Configure external emulator executables and scan ROM directories";
+                        font-size: 14px;
+                        color: Theme.text-secondary;
+                    }
+                }
+
+                HorizontalLayout {
+                    spacing: 12px;
+                    alignment: end;
+
+                    Rectangle {
+                        width: 110px;
+                        height: 40px;
+                        border-radius: 20px;
+                        background: back-ta.has-hover ? Theme.glass-bg-hover : Theme.glass-bg;
+                        border-width: 1px;
+                        border-color: Theme.glass-border;
+
+                        back-ta := TouchArea {
+                            mouse-cursor: pointer;
+                            clicked => { root.back(); }
+                        }
+
+                        Text {
+                            text: "Back";
+                            font-size: 14px;
+                            font-weight: 600;
+                            color: Theme.text-primary;
+                            horizontal-alignment: center;
+                            vertical-alignment: center;
+                        }
+                    }
+                }
+            }
+
+            // Emulators list
+            VerticalLayout {
+                spacing: 12px;
+
+                Text {
+                    text: "External Emulators";
+                    font-size: 16px;
+                    font-weight: 600;
+                    color: Theme.text-primary;
+                }
+
+                for emu in emulators: Rectangle {
+                    height: 82px;
+                    border-radius: Theme.radius-card;
+                    background: Theme.glass-bg;
+                    border-width: 1px;
+                    border-color: Theme.glass-border;
+
+                    HorizontalLayout {
+                        padding-left: 20px;
+                        padding-right: 20px;
+                        spacing: 16px;
+
+                        // Icon
+                        VerticalLayout {
+                            alignment: center;
+                            Rectangle {
+                                width: 42px;
+                                height: 42px;
+                                border-radius: 10px;
+                                background: #ffffff10;
+
+                                Image {
+                                    source: @image-url("../icons/controller.svg");
+                                    width: 22px;
+                                    height: 22px;
+                                    colorize: emu.installed ? Theme.accent-blue : Theme.text-muted;
+                                    x: (parent.width - self.width) / 2;
+                                    y: (parent.height - self.height) / 2;
+                                }
+                            }
+                        }
+
+                        // Name + path
+                        VerticalLayout {
+                            horizontal-stretch: 1;
+                            alignment: center;
+                            spacing: 4px;
+
+                            HorizontalLayout {
+                                spacing: 10px;
+                                Text {
+                                    text: emu.name;
+                                    font-size: 16px;
+                                    font-weight: 600;
+                                    color: Theme.text-primary;
+                                    vertical-alignment: center;
+                                }
+                                Rectangle {
+                                    width: console-lbl.preferred-width + 16px;
+                                    height: 22px;
+                                    border-radius: 11px;
+                                    background: #ffffff14;
+                                    console-lbl := Text {
+                                        text: emu.consoles;
+                                        font-size: 11px;
+                                        font-weight: 600;
+                                        color: Theme.text-secondary;
+                                        horizontal-alignment: center;
+                                        vertical-alignment: center;
+                                    }
+                                }
+                                Rectangle {
+                                    width: status-lbl.preferred-width + 16px;
+                                    height: 22px;
+                                    border-radius: 11px;
+                                    background: emu.installed ? #5aa2ff28 : #ffffff10;
+                                    border-width: 1px;
+                                    border-color: emu.installed ? #5aa2ff66 : #ffffff18;
+                                    status-lbl := Text {
+                                        text: emu.installed ? "Installed" : "Not found";
+                                        font-size: 11px;
+                                        font-weight: 600;
+                                        color: emu.installed ? Theme.accent-blue : Theme.text-muted;
+                                        horizontal-alignment: center;
+                                        vertical-alignment: center;
+                                    }
+                                }
+                            }
+
+                            Text {
+                                text: emu.exe_path != "" ? emu.exe_path : "No executable selected";
+                                font-size: 12px;
+                                color: Theme.text-muted;
+                                overflow: elide;
+                            }
+                        }
+
+                        // Actions
+                        HorizontalLayout {
+                            spacing: 10px;
+                            alignment: center;
+
+                            if emu.exe_path != "": Rectangle {
+                                width: 78px;
+                                height: 36px;
+                                border-radius: 18px;
+                                background: clr-ta.has-hover ? Theme.glass-bg-hover : #ffffff10;
+                                border-width: 1px;
+                                border-color: Theme.glass-border;
+
+                                clr-ta := TouchArea {
+                                    mouse-cursor: pointer;
+                                    clicked => { root.clear-emulator(emu.id); }
+                                }
+                                Text {
+                                    text: "Clear";
+                                    font-size: 13px;
+                                    color: Theme.text-secondary;
+                                    horizontal-alignment: center;
+                                    vertical-alignment: center;
+                                }
+                            }
+
+                            Rectangle {
+                                width: 112px;
+                                height: 36px;
+                                border-radius: 18px;
+                                background: brw-ta.has-hover ? #5aa2ff38 : #5aa2ff22;
+                                border-width: 1px;
+                                border-color: #5aa2ff88;
+
+                                brw-ta := TouchArea {
+                                    mouse-cursor: pointer;
+                                    clicked => { root.browse-emulator(emu.id); }
+                                }
+                                Text {
+                                    text: "Browse...";
+                                    font-size: 13px;
+                                    font-weight: 600;
+                                    color: Theme.text-primary;
+                                    horizontal-alignment: center;
+                                    vertical-alignment: center;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Game Folders section
+            VerticalLayout {
+                spacing: 12px;
+
+                HorizontalLayout {
+                    alignment: space-between;
+                    Text {
+                        text: "Game Folders (.iso, .pkg, .xex, .elf, .bin)";
+                        font-size: 16px;
+                        font-weight: 600;
+                        color: Theme.text-primary;
+                        vertical-alignment: center;
+                    }
+
+                    HorizontalLayout {
+                        spacing: 10px;
+                        Rectangle {
+                            width: 136px;
+                            height: 36px;
+                            border-radius: 18px;
+                            background: addf-ta.has-hover ? Theme.glass-bg-hover : Theme.glass-bg;
+                            border-width: 1px;
+                            border-color: Theme.glass-border;
+
+                            addf-ta := TouchArea {
+                                mouse-cursor: pointer;
+                                clicked => { root.add-game-folder(); }
+                            }
+                            Text {
+                                text: "+ Add Folder";
+                                font-size: 13px;
+                                font-weight: 600;
+                                color: Theme.text-primary;
+                                horizontal-alignment: center;
+                                vertical-alignment: center;
+                            }
+                        }
+
+                        Rectangle {
+                            width: 120px;
+                            height: 36px;
+                            border-radius: 18px;
+                            background: scan-ta.has-hover ? #5aa2ff44 : #5aa2ff28;
+                            border-width: 1px;
+                            border-color: #5aa2ff88;
+
+                            scan-ta := TouchArea {
+                                mouse-cursor: pointer;
+                                clicked => {
+                                    if (!root.is-scanning) {
+                                        root.scan-folders();
+                                    }
+                                }
+                            }
+                            Text {
+                                text: root.is-scanning ? "Scanning..." : "Scan Now";
+                                font-size: 13px;
+                                font-weight: 600;
+                                color: Theme.text-primary;
+                                horizontal-alignment: center;
+                                vertical-alignment: center;
+                            }
+                        }
+                    }
+                }
+
+                if game-folders.length == 0: Rectangle {
+                    height: 64px;
+                    border-radius: Theme.radius-card;
+                    background: Theme.glass-bg;
+                    border-width: 1px;
+                    border-color: Theme.glass-border;
+
+                    Text {
+                        text: "No game folders added yet. Click '+ Add Folder' to scan your ROMs.";
+                        font-size: 13px;
+                        color: Theme.text-muted;
+                        horizontal-alignment: center;
+                        vertical-alignment: center;
+                    }
+                }
+
+                for folder in game-folders: Rectangle {
+                    height: 52px;
+                    border-radius: Theme.radius-card;
+                    background: Theme.glass-bg;
+                    border-width: 1px;
+                    border-color: Theme.glass-border;
+
+                    HorizontalLayout {
+                        padding-left: 16px;
+                        padding-right: 16px;
+                        spacing: 12px;
+
+                        VerticalLayout {
+                            alignment: center;
+                            Image {
+                                source: @image-url("../icons/folder.svg");
+                                width: 18px;
+                                height: 18px;
+                                colorize: Theme.accent-blue;
+                            }
+                        }
+
+                        Text {
+                            horizontal-stretch: 1;
+                            text: folder;
+                            font-size: 13px;
+                            color: Theme.text-primary;
+                            vertical-alignment: center;
+                            overflow: elide;
+                        }
+
+                        VerticalLayout {
+                            alignment: center;
+                            Rectangle {
+                                width: 32px;
+                                height: 32px;
+                                border-radius: 16px;
+                                background: rm-ta.has-hover ? #ffffff20 : transparent;
+
+                                rm-ta := TouchArea {
+                                    mouse-cursor: pointer;
+                                    clicked => { root.remove-game-folder(folder); }
+                                }
+                                Image {
+                                    source: @image-url("../icons/trash.svg");
+                                    width: 16px;
+                                    height: 16px;
+                                    colorize: Theme.text-secondary;
+                                    x: (parent.width - self.width) / 2;
+                                    y: (parent.height - self.height) / 2;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

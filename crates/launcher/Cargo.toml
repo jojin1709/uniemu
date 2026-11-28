@@ -1,0 +1,18 @@
+[package]
+name = "launcher"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+emu-core = { path = "../emu-core" }
+library = { path = "../library" }
+settings = { path = "../settings" }
+slint.workspace = true
+chrono.workspace = true
+gilrs.workspace = true
+rfd.workspace = true
+image.workspace = true
+thiserror.workspace = true
+
+[build-dependencies]
+slint-build.workspace = true

@@ -1,0 +1,403 @@
+import { Theme } from "../theme.slint";
+import { GameItem } from "../types.slint";
+import { LineEdit, ScrollView } from "std-widgets.slint";
+
+component FilterPill inherits Rectangle {
+    in property <string> label;
+    in property <bool> active: false;
+    callback clicked();
+
+    height: 38px;
+    border-radius: 10px;
+    background: active ? #5aa2ff2a : (ta.has-hover ? Theme.glass-bg-hover : transparent);
+    border-width: 1px;
+    border-color: active ? #5aa2ff88 : transparent;
+
+    ta := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+
+    HorizontalLayout {
+        padding-left: 14px;
+        padding-right: 14px;
+        Text {
+            text: label;
+            font-size: 14px;
+            font-weight: active ? 600 : 400;
+            color: active ? Theme.text-primary : Theme.text-secondary;
+            vertical-alignment: center;
+        }
+    }
+}
+
+export component LibraryScreen inherits Rectangle {
+    in property <[GameItem]> games;
+    in-out property <string> filter-console: "all";
+    in-out property <string> sort-by: "recent"; // "az", "recent", "playtime"
+    in-out property <string> search-query: "";
+
+    callback filter-changed(string, string, string);
+    callback play-game(string);
+    callback open-options(string);
+    callback back();
+
+    width: 100%;
+    height: 100%;
+
+    HorizontalLayout {
+        padding-left: 48px;
+        padding-right: 48px;
+        padding-top: 12px;
+        padding-bottom: 54px;
+        spacing: 28px;
+
+        // Left filter panel
+        Rectangle {
+            width: 230px;
+            border-radius: Theme.radius-tile;
+            background: Theme.glass-bg;
+            border-width: 1px;
+            border-color: Theme.glass-border;
+
+            VerticalLayout {
+                padding: 18px;
+                spacing: 20px;
+
+                VerticalLayout {
+                    spacing: 8px;
+                    Text {
+                        text: "Console";
+                        font-size: 13px;
+                        font-weight: 700;
+                        color: Theme.text-muted;
+                    }
+
+                    FilterPill {
+                        label: "All Consoles";
+                        active: filter-console == "all";
+                        clicked => {
+                            filter-console = "all";
+                            root.filter-changed(filter-console, sort-by, search-query);
+                        }
+                    }
+                    FilterPill {
+                        label: "PS5";
+                        active: filter-console == "ps5";
+                        clicked => {
+                            filter-console = "ps5";
+                            root.filter-changed(filter-console, sort-by, search-query);
+                        }
+                    }
+                    FilterPill {
+                        label: "PS4";
+                        active: filter-console == "ps4";
+                        clicked => {
+                            filter-console = "ps4";
+                            root.filter-changed(filter-console, sort-by, search-query);
+                        }
+                    }
+                    FilterPill {
+                        label: "Xbox Series";
+                        active: filter-console == "xboxseries";
+                        clicked => {
+                            filter-console = "xboxseries";
+                            root.filter-changed(filter-console, sort-by, search-query);
+                        }
+                    }
+                    FilterPill {
+                        label: "Xbox One";
+                        active: filter-console == "xboxone";
+                        clicked => {
+                            filter-console = "xboxone";
+                            root.filter-changed(filter-console, sort-by, search-query);
+                        }
+                    }
+                    FilterPill {
+                        label: "Xbox 360";
+                        active: filter-console == "xbox360";
+                        clicked => {
+                            filter-console = "xbox360";
+                            root.filter-changed(filter-console, sort-by, search-query);
+                        }
+                    }
+                }
+
+                Rectangle { height: 1px; background: Theme.glass-border; }
+
+                VerticalLayout {
+                    spacing: 8px;
+                    Text {
+                        text: "Sort By";
+                        font-size: 13px;
+                        font-weight: 700;
+                        color: Theme.text-muted;
+                    }
+                    FilterPill {
+                        label: "Recently Played";
+                        active: sort-by == "recent";
+                        clicked => {
+                            sort-by = "recent";
+                            root.filter-changed(filter-console, sort-by, search-query);
+                        }
+                    }
+                    FilterPill {
+                        label: "Most Played";
+                        active: sort-by == "playtime";
+                        clicked => {
+                            sort-by = "playtime";
+                            root.filter-changed(filter-console, sort-by, search-query);
+                        }
+                    }
+                    FilterPill {
+                        label: "Title (A-Z)";
+                        active: sort-by == "az";
+                        clicked => {
+                            sort-by = "az";
+                            root.filter-changed(filter-console, sort-by, search-query);
+                        }
+                    }
+                }
+
+                Rectangle { vertical-stretch: 1; }
+
+                Rectangle {
+                    height: 38px;
+                    border-radius: 19px;
+                    background: bk-ta.has-hover ? Theme.glass-bg-hover : #ffffff10;
+                    border-width: 1px;
+                    border-color: Theme.glass-border;
+                    bk-ta := TouchArea {
+                        mouse-cursor: pointer;
+                        clicked => { root.back(); }
+                    }
+                    Text {
+                        text: "Back to Home";
+                        font-size: 13px;
+                        font-weight: 600;
+                        color: Theme.text-primary;
+                        horizontal-alignment: center;
+                        vertical-alignment: center;
+                    }
+                }
+            }
+        }
+
+        // Right main grid area
+        VerticalLayout {
+            horizontal-stretch: 1;
+            spacing: 16px;
+
+            HorizontalLayout {
+                spacing: 16px;
+                alignment: space-between;
+
+                Text {
+                    text: "Game Library (" + games.length + ")";
+                    font-size: 28px;
+                    font-weight: 700;
+                    color: Theme.text-primary;
+                    vertical-alignment: center;
+                }
+
+                Rectangle {
+                    width: 280px;
+                    height: 40px;
+                    border-radius: 20px;
+                    background: Theme.glass-bg;
+                    border-width: 1px;
+                    border-color: Theme.glass-border;
+
+                    HorizontalLayout {
+                        padding-left: 14px;
+                        padding-right: 14px;
+                        spacing: 8px;
+
+                        VerticalLayout {
+                            alignment: center;
+                            Image {
+                                source: @image-url("../icons/search.svg");
+                                width: 16px;
+                                height: 16px;
+                                colorize: Theme.text-muted;
+                            }
+                        }
+
+                        LineEdit {
+                            horizontal-stretch: 1;
+                            text <=> root.search-query;
+                            placeholder-text: "Search games...";
+                            font-size: 13px;
+                            edited(val) => {
+                                root.filter-changed(filter-console, sort-by, val);
+                            }
+                        }
+                    }
+                }
+            }
+
+            if games.length == 0: Rectangle {
+                vertical-stretch: 1;
+                border-radius: Theme.radius-tile;
+                background: Theme.glass-bg;
+                border-width: 1px;
+                border-color: Theme.glass-border;
+
+                VerticalLayout {
+                    alignment: center;
+                    spacing: 10px;
+                    Text {
+                        text: "No matching games found";
+                        font-size: 20px;
+                        font-weight: 600;
+                        color: Theme.text-primary;
+                        horizontal-alignment: center;
+                    }
+                    Text {
+                        text: "Try clearing filters or add a game folder in Emulators.";
+                        font-size: 14px;
+                        color: Theme.text-secondary;
+                        horizontal-alignment: center;
+                    }
+                }
+            }
+
+            if games.length > 0: ScrollView {
+                vertical-stretch: 1;
+
+                VerticalLayout {
+                    spacing: 14px;
+                    padding-right: 8px;
+
+                    for game in games: Rectangle {
+                        height: 92px;
+                        border-radius: Theme.radius-card;
+                        background: card-ta.has-hover ? Theme.glass-bg-hover : Theme.glass-bg;
+                        border-width: 1px;
+                        border-color: card-ta.has-hover ? Theme.glass-border-focus : Theme.glass-border;
+
+                        card-ta := TouchArea {
+                            mouse-cursor: pointer;
+                            clicked => { root.play-game(game.id); }
+                        }
+
+                        HorizontalLayout {
+                            padding: 12px;
+                            spacing: 16px;
+
+                            Rectangle {
+                                width: 68px;
+                                height: 68px;
+                                border-radius: 12px;
+                                clip: true;
+                                Image {
+                                    source: game.cover;
+                                    width: 100%;
+                                    height: 100%;
+                                    image-fit: cover;
+                                }
+                            }
+
+                            VerticalLayout {
+                                horizontal-stretch: 1;
+                                alignment: center;
+                                spacing: 4px;
+
+                                HorizontalLayout {
+                                    spacing: 8px;
+                                    Text {
+                                        text: game.title;
+                                        font-size: 17px;
+                                        font-weight: 600;
+                                        color: Theme.text-primary;
+                                    }
+                                    if game.is_favorite: Image {
+                                        source: @image-url("../icons/star-filled.svg");
+                                        width: 15px;
+                                        height: 15px;
+                                        colorize: Theme.accent-blue;
+                                    }
+                                }
+
+                                HorizontalLayout {
+                                    spacing: 10px;
+                                    Text {
+                                        text: game.console;
+                                        font-size: 12px;
+                                        font-weight: 600;
+                                        color: Theme.accent-blue;
+                                    }
+                                    Text {
+                                        text: "•";
+                                        font-size: 12px;
+                                        color: Theme.text-muted;
+                                    }
+                                    Text {
+                                        text: game.last_played_text + " · " + game.playtime_text;
+                                        font-size: 12px;
+                                        color: Theme.text-secondary;
+                                    }
+                                }
+                            }
+
+                            HorizontalLayout {
+                                spacing: 10px;
+                                alignment: center;
+
+                                Rectangle {
+                                    width: 38px;
+                                    height: 38px;
+                                    border-radius: 19px;
+                                    background: opt-ta.has-hover ? #ffffff24 : #ffffff12;
+                                    opt-ta := TouchArea {
+                                        mouse-cursor: pointer;
+                                        clicked => { root.open-options(game.id); }
+                                    }
+                                    Image {
+                                        source: @image-url("../icons/more.svg");
+                                        width: 18px;
+                                        height: 18px;
+                                        colorize: Theme.text-primary;
+                                        x: (parent.width - self.width) / 2;
+                                        y: (parent.height - self.height) / 2;
+                                    }
+                                }
+
+                                Rectangle {
+                                    width: 88px;
+                                    height: 38px;
+                                    border-radius: 19px;
+                                    background: Theme.play-fill;
+                                    pl-ta := TouchArea {
+                                        mouse-cursor: pointer;
+                                        clicked => { root.play-game(game.id); }
+                                    }
+                                    HorizontalLayout {
+                                        alignment: center;
+                                        spacing: 6px;
+                                        VerticalLayout {
+                                            alignment: center;
+                                            Image {
+                                                source: @image-url("../icons/play.svg");
+                                                width: 14px;
+                                                height: 14px;
+                                                colorize: Theme.play-text;
+                                            }
+                                        }
+                                        Text {
+                                            text: "Play";
+                                            font-size: 14px;
+                                            font-weight: 700;
+                                            color: Theme.play-text;
+                                            vertical-alignment: center;
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

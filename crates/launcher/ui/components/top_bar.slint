@@ -1,0 +1,190 @@
+import { Theme } from "../theme.slint";
+import { ActiveScreen } from "../types.slint";
+import { IconButton } from "glass_card.slint";
+
+export component TopBar inherits Rectangle {
+    in property <ActiveScreen> active-screen: ActiveScreen.home;
+    in property <string> clock-text: "9:41 PM";
+    in property <int> notification-count: 0;
+
+    callback navigate(ActiveScreen);
+    callback open-search();
+    callback open-quick-settings();
+    callback open-notifications();
+
+    height: 68px;
+    background: transparent;
+
+    HorizontalLayout {
+        padding-left: 56px;
+        padding-right: 48px;
+        alignment: space-between;
+
+        // Left navigation tabs: Games & Media
+        HorizontalLayout {
+            spacing: 36px;
+            alignment: start;
+
+            // Games tab
+            Rectangle {
+                width: games-label.preferred-width;
+                height: 68px;
+
+                games-label := Text {
+                    text: "Games";
+                    font-size: 20px;
+                    font-weight: active-screen != ActiveScreen.media ? 700 : 500;
+                    color: active-screen != ActiveScreen.media ? Theme.text-primary : Theme.text-secondary;
+                    vertical-alignment: center;
+                    y: (parent.height - self.height) / 2;
+                    animate color { duration: 150ms; }
+                }
+
+                // 3px blue underline
+                Rectangle {
+                    y: parent.height - 14px;
+                    height: 3px;
+                    width: active-screen != ActiveScreen.media ? parent.width : 0px;
+                    x: (parent.width - self.width) / 2;
+                    border-radius: 1.5px;
+                    background: Theme.accent-blue;
+                    drop-shadow-blur: 10px;
+                    drop-shadow-color: Theme.accent-blue;
+                    animate width { duration: 160ms; easing: ease-out; }
+                }
+
+                TouchArea {
+                    mouse-cursor: pointer;
+                    clicked => { root.navigate(ActiveScreen.home); }
+                }
+            }
+
+            // Media tab
+            Rectangle {
+                width: media-label.preferred-width;
+                height: 68px;
+
+                media-label := Text {
+                    text: "Media";
+                    font-size: 20px;
+                    font-weight: active-screen == ActiveScreen.media ? 700 : 500;
+                    color: active-screen == ActiveScreen.media ? Theme.text-primary : Theme.text-secondary;
+                    vertical-alignment: center;
+                    y: (parent.height - self.height) / 2;
+                    animate color { duration: 150ms; }
+                }
+
+                Rectangle {
+                    y: parent.height - 14px;
+                    height: 3px;
+                    width: active-screen == ActiveScreen.media ? parent.width : 0px;
+                    x: (parent.width - self.width) / 2;
+                    border-radius: 1.5px;
+                    background: Theme.accent-blue;
+                    drop-shadow-blur: 10px;
+                    drop-shadow-color: Theme.accent-blue;
+                    animate width { duration: 160ms; easing: ease-out; }
+                }
+
+                TouchArea {
+                    mouse-cursor: pointer;
+                    clicked => { root.navigate(ActiveScreen.media); }
+                }
+            }
+        }
+
+        // Right utility cluster: search, settings, bell, avatar, divider, live clock
+        HorizontalLayout {
+            spacing: 12px;
+            alignment: end;
+
+            VerticalLayout {
+                alignment: center;
+                IconButton {
+                    icon: @image-url("../icons/search.svg");
+                    icon-size: 19px;
+                    clicked => { root.open-search(); }
+                }
+            }
+
+            VerticalLayout {
+                alignment: center;
+                IconButton {
+                    icon: @image-url("../icons/settings.svg");
+                    icon-size: 19px;
+                    clicked => { root.open-quick-settings(); }
+                }
+            }
+
+            VerticalLayout {
+                alignment: center;
+                Rectangle {
+                    width: 36px;
+                    height: 36px;
+                    IconButton {
+                        icon: @image-url("../icons/bell.svg");
+                        icon-size: 19px;
+                        clicked => { root.open-notifications(); }
+                    }
+                    if notification-count > 0: Rectangle {
+                        x: 24px;
+                        y: 6px;
+                        width: 7px;
+                        height: 7px;
+                        border-radius: 3.5px;
+                        background: Theme.accent-blue;
+                    }
+                }
+            }
+
+            // Round avatar
+            VerticalLayout {
+                alignment: center;
+                Rectangle {
+                    width: 32px;
+                    height: 32px;
+                    border-radius: 16px;
+                    background: @linear-gradient(135deg, #2b4c7e 0%, #162642 100%);
+                    border-width: 1.5px;
+                    border-color: #ffffff44;
+
+                    Image {
+                        source: @image-url("../icons/avatar.svg");
+                        width: 18px;
+                        height: 18px;
+                        colorize: #ffffffdd;
+                        horizontal-alignment: center;
+                        vertical-alignment: center;
+                    }
+
+                    TouchArea {
+                        mouse-cursor: pointer;
+                        clicked => { root.open-quick-settings(); }
+                    }
+                }
+            }
+
+            // Thin vertical divider
+            VerticalLayout {
+                alignment: center;
+                Rectangle {
+                    width: 1px;
+                    height: 20px;
+                    background: #ffffff26;
+                }
+            }
+
+            // Live clock
+            VerticalLayout {
+                alignment: center;
+                Text {
+                    text: clock-text;
+                    font-size: 15px;
+                    font-weight: 500;
+                    color: #ffffffdd;
+                    vertical-alignment: center;
+                }
+            }
+        }
+    }
+}

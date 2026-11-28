@@ -1,0 +1,29 @@
+export global Theme {
+    // Core palette matching the PS5 dashboard mockup
+    out property <color> bg-deep: #050a14;
+    out property <color> accent-blue: #5aa2ff;
+    out property <color> accent-blue-soft: #5aa2ff44;
+    out property <color> text-primary: #ffffff;
+    out property <color> text-secondary: #ffffffa8;
+    out property <color> text-muted: #ffffff78;
+
+    // Glassmorphism surface tokens
+    out property <color> glass-bg: #ffffff14;        // ~8% white
+    out property <color> glass-bg-hover: #ffffff20;  // ~12.5% white
+    out property <color> glass-bg-active: #ffffff29; // ~16% white
+    out property <color> glass-border: #ffffff15;    // ~8% white
+    out property <color> glass-border-focus: #5aa2ffcc;
+
+    // Status dot (only green element allowed)
+    out property <color> status-connected: #22c55e;
+    out property <color> status-disconnected: #ffffff55;
+
+    // Play pill colors
+    out property <brush> play-fill: @linear-gradient(135deg, #d8e8ff 0%, #ffffff 100%);
+    out property <color> play-text: #060b16;
+
+    // Radii
+    out property <length> radius-tile: 16px;
+    out property <length> radius-card: 14px;
+    out property <length> radius-pill: 24px;
+}
