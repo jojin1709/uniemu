@@ -1,0 +1,135 @@
+// Copyright (c) 2026 JOJIN JOHN. All rights reserved. See LICENSE.
+import { Theme } from "../theme.slint";
+import { ScrollView } from "std-widgets.slint";
+
+export component GetEmulatorsScreen inherits Rectangle {
+    callback open-url(string);
+    callback back();
+
+    width: 100%;
+    height: 100%;
+
+    ScrollView {
+        width: 100%;
+        height: 100%;
+
+        VerticalLayout {
+            padding-left: 56px;
+            padding-right: 56px;
+            padding-top: 16px;
+            padding-bottom: 64px;
+            spacing: 20px;
+
+            HorizontalLayout {
+                alignment: space-between;
+                VerticalLayout {
+                    spacing: 4px;
+                    Text {
+                        text: "Get External Emulators";
+                        font-size: 32px;
+                        font-weight: 700;
+                        color: Theme.text-primary;
+                    }
+                    Text {
+                        text: "UniEmu does not bundle emulators, BIOS, or games. Download official builds from the project sites below.";
+                        font-size: 14px;
+                        color: Theme.text-secondary;
+                    }
+                }
+
+                Rectangle {
+                    width: 110px;
+                    height: 40px;
+                    border-radius: 20px;
+                    background: bk-ta.has-hover ? Theme.glass-bg-hover : Theme.glass-bg;
+                    border-width: 1px;
+                    border-color: Theme.glass-border;
+                    bk-ta := TouchArea {
+                        mouse-cursor: pointer;
+                        clicked => { root.back(); }
+                    }
+                    Text {
+                        text: "Back";
+                        font-size: 14px;
+                        font-weight: 600;
+                        color: Theme.text-primary;
+                        horizontal-alignment: center;
+                        vertical-alignment: center;
+                    }
+                }
+            }
+
+            for emu in [
+                { name: "shadPS4", consoles: "PS4 · PS5 (experimental)", desc: "Open-source PlayStation 4 emulator for Windows, Linux, and macOS.", url: "https://shadps4.net/" },
+                { name: "Xenia Canary", consoles: "Xbox 360", desc: "Xbox 360 emulator for Windows with Vulkan and Direct3D 12 backends.", url: "https://xenia.jp/" },
+                { name: "SharpEmu", consoles: "Xbox One (experimental)", desc: "Experimental Xbox One compatibility and HLE research project.", url: "https://github.com/SharpEmu" },
+                { name: "KytyPS5", consoles: "PS4 · PS5 (early)", desc: "Experimental PS4 and PS5 emulator focused on early homebrew and titles.", url: "https://github.com/InoriRus/Kyty" },
+            ]: Rectangle {
+                height: 86px;
+                border-radius: Theme.radius-card;
+                background: Theme.glass-bg;
+                border-width: 1px;
+                border-color: Theme.glass-border;
+
+                HorizontalLayout {
+                    padding-left: 20px;
+                    padding-right: 20px;
+                    spacing: 16px;
+
+                    VerticalLayout {
+                        horizontal-stretch: 1;
+                        alignment: center;
+                        spacing: 4px;
+
+                        HorizontalLayout {
+                            spacing: 10px;
+                            Text {
+                                text: emu.name;
+                                font-size: 17px;
+                                font-weight: 700;
+                                color: Theme.text-primary;
+                            }
+                            Text {
+                                text: emu.consoles;
+                                font-size: 12px;
+                                font-weight: 600;
+                                color: Theme.accent-blue;
+                                vertical-alignment: center;
+                            }
+                        }
+
+                        Text {
+                            text: emu.desc;
+                            font-size: 13px;
+                            color: Theme.text-secondary;
+                        }
+                    }
+
+                    VerticalLayout {
+                        alignment: center;
+                        Rectangle {
+                            width: 176px;
+                            height: 38px;
+                            border-radius: 19px;
+                            background: dl-ta.has-hover ? #5aa2ff38 : #5aa2ff22;
+                            border-width: 1px;
+                            border-color: #5aa2ff88;
+                            dl-ta := TouchArea {
+                                mouse-cursor: pointer;
+                                clicked => { root.open-url(emu.url); }
+                            }
+                            Text {
+                                text: "Open download page";
+                                font-size: 13px;
+                                font-weight: 600;
+                                color: Theme.text-primary;
+                                horizontal-alignment: center;
+                                vertical-alignment: center;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

@@ -1,4 +1,4 @@
-﻿// Copyright (c) 2026 JOJIN JOHN. All rights reserved. See LICENSE.
+// Copyright (c) 2026 JOJIN JOHN. All rights reserved. See LICENSE.
 import { Theme } from "../theme.slint";
 import { ActiveScreen } from "../types.slint";
 import { IconButton } from "glass_card.slint";
@@ -7,45 +7,44 @@ export component TopBar inherits Rectangle {
     in property <ActiveScreen> active-screen: ActiveScreen.home;
     in property <string> clock-text: "9:41 PM";
     in property <int> notification-count: 0;
+    in property <length> safe-margin: 56px;
+    in property <float> ui-scale: 1.0;
 
     callback navigate(ActiveScreen);
     callback open-search();
     callback open-quick-settings();
     callback open-notifications();
 
-    height: 68px;
+    height: 64px * ui-scale;
     background: transparent;
 
     HorizontalLayout {
-        padding-left: 56px;
-        padding-right: 48px;
+        padding-left: safe-margin;
+        padding-right: safe-margin;
         alignment: space-between;
 
-        // Left navigation tabs: Games & Media
+        // Left navigation: Games tab (Media hidden until implemented)
         HorizontalLayout {
-            spacing: 36px;
+            spacing: 28px * ui-scale;
             alignment: start;
 
-            // Games tab
             Rectangle {
                 width: games-label.preferred-width;
-                height: 68px;
+                height: parent.height;
 
                 games-label := Text {
                     text: "Games";
-                    font-size: 20px;
-                    font-weight: active-screen != ActiveScreen.media ? 700 : 500;
-                    color: active-screen != ActiveScreen.media ? Theme.text-primary : Theme.text-secondary;
+                    font-size: 20px * ui-scale;
+                    font-weight: 700;
+                    color: Theme.text-primary;
                     vertical-alignment: center;
                     y: (parent.height - self.height) / 2;
-                    animate color { duration: 150ms; }
                 }
 
-                // 3px blue underline
                 Rectangle {
-                    y: parent.height - 14px;
+                    y: parent.height - 12px * ui-scale;
                     height: 3px;
-                    width: active-screen != ActiveScreen.media ? parent.width : 0px;
+                    width: active-screen == ActiveScreen.home ? parent.width : 0px;
                     x: (parent.width - self.width) / 2;
                     border-radius: 1.5px;
                     background: Theme.accent-blue;
@@ -59,51 +58,18 @@ export component TopBar inherits Rectangle {
                     clicked => { root.navigate(ActiveScreen.home); }
                 }
             }
-
-            // Media tab
-            Rectangle {
-                width: media-label.preferred-width;
-                height: 68px;
-
-                media-label := Text {
-                    text: "Media";
-                    font-size: 20px;
-                    font-weight: active-screen == ActiveScreen.media ? 700 : 500;
-                    color: active-screen == ActiveScreen.media ? Theme.text-primary : Theme.text-secondary;
-                    vertical-alignment: center;
-                    y: (parent.height - self.height) / 2;
-                    animate color { duration: 150ms; }
-                }
-
-                Rectangle {
-                    y: parent.height - 14px;
-                    height: 3px;
-                    width: active-screen == ActiveScreen.media ? parent.width : 0px;
-                    x: (parent.width - self.width) / 2;
-                    border-radius: 1.5px;
-                    background: Theme.accent-blue;
-                    drop-shadow-blur: 10px;
-                    drop-shadow-color: Theme.accent-blue;
-                    animate width { duration: 160ms; easing: ease-out; }
-                }
-
-                TouchArea {
-                    mouse-cursor: pointer;
-                    clicked => { root.navigate(ActiveScreen.media); }
-                }
-            }
         }
 
-        // Right utility cluster: search, settings, bell, avatar, divider, live clock
+        // Right utility cluster: search, settings, bell, avatar (opens settings), divider, live clock
         HorizontalLayout {
-            spacing: 12px;
+            spacing: 12px * ui-scale;
             alignment: end;
 
             VerticalLayout {
                 alignment: center;
                 IconButton {
                     icon: @image-url("../icons/search.svg");
-                    icon-size: 19px;
+                    icon-size: 19px * ui-scale;
                     clicked => { root.open-search(); }
                 }
             }
@@ -112,7 +78,7 @@ export component TopBar inherits Rectangle {
                 alignment: center;
                 IconButton {
                     icon: @image-url("../icons/settings.svg");
-                    icon-size: 19px;
+                    icon-size: 19px * ui-scale;
                     clicked => { root.open-quick-settings(); }
                 }
             }
@@ -124,7 +90,7 @@ export component TopBar inherits Rectangle {
                     height: 36px;
                     IconButton {
                         icon: @image-url("../icons/bell.svg");
-                        icon-size: 19px;
+                        icon-size: 19px * ui-scale;
                         clicked => { root.open-notifications(); }
                     }
                     if notification-count > 0: Rectangle {
@@ -138,53 +104,47 @@ export component TopBar inherits Rectangle {
                 }
             }
 
-            // Round avatar
             VerticalLayout {
                 alignment: center;
                 Rectangle {
-                    width: 32px;
-                    height: 32px;
-                    border-radius: 16px;
-                    background: @linear-gradient(135deg, #2b4c7e 0%, #162642 100%);
+                    width: 32px * ui-scale;
+                    height: 32px * ui-scale;
+                    border-radius: 16px * ui-scale;
+                    background: av-ta.has-hover ? #2b4c7ecc : #1e3558aa;
                     border-width: 1.5px;
                     border-color: #ffffff44;
 
-                    Image {
-                        source: @image-url("../icons/avatar.svg");
-                        width: 18px;
-                        height: 18px;
-                        colorize: #ffffffdd;
-                        horizontal-alignment: center;
-                        vertical-alignment: center;
-                    }
-
-                    TouchArea {
+                    av-ta := TouchArea {
                         mouse-cursor: pointer;
                         clicked => { root.open-quick-settings(); }
+                    }
+
+                    Image {
+                        source: @image-url("../icons/avatar.svg");
+                        width: 17px * ui-scale;
+                        height: 17px * ui-scale;
+                        colorize: #ffffffdd;
+                        x: (parent.width - self.width) / 2;
+                        y: (parent.height - self.height) / 2;
                     }
                 }
             }
 
-            // Thin vertical divider
             VerticalLayout {
                 alignment: center;
                 Rectangle {
                     width: 1px;
-                    height: 20px;
-                    background: #ffffff26;
+                    height: 20px * ui-scale;
+                    background: #ffffff28;
                 }
             }
 
-            // Live clock
-            VerticalLayout {
-                alignment: center;
-                Text {
-                    text: clock-text;
-                    font-size: 15px;
-                    font-weight: 500;
-                    color: #ffffffdd;
-                    vertical-alignment: center;
-                }
+            Text {
+                text: clock-text;
+                font-size: 15px * ui-scale;
+                font-weight: 500;
+                color: Theme.text-primary;
+                vertical-alignment: center;
             }
         }
     }

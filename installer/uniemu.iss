@@ -5,18 +5,20 @@ AppVersion=0.1.0
 AppPublisher=JOJIN JOHN
 AppPublisherURL=https://github.com/jojin1709/uniemu
 AppSupportURL=https://github.com/jojin1709/uniemu/issues
-DefaultDirName={autopf}\UniEmu
+DefaultDirName={localappdata}\Programs\UniEmu
 DefaultGroupName=UniEmu
 AllowNoIcons=yes
 OutputDir=..\dist
 OutputBaseFilename=UniEmu-Setup
 LicenseFile=..\LICENSE
 SetupIconFile=..\crates\launcher\assets\uniemu.ico
+WizardImageFile=wizard-large.bmp
+WizardSmallImageFile=wizard-small.bmp
 UninstallDisplayIcon={app}\UniEmu.exe
 Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern
-PrivilegesRequired=admin
+PrivilegesRequired=lowest
 PrivilegesRequiredOverridesAllowed=dialog
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
@@ -25,7 +27,7 @@ ArchitecturesInstallIn64BitMode=x64compatible
 Name: "english"; MessagesFile: "compiler:Default.isl"
 
 [Tasks]
-Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
+Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"
 
 [Files]
 Source: "..\target\release\launcher.exe"; DestDir: "{app}"; DestName: "UniEmu.exe"; Flags: ignoreversion
@@ -39,4 +41,4 @@ Name: "{group}\Uninstall UniEmu"; Filename: "{uninstallexe}"
 Name: "{autodesktop}\UniEmu"; Filename: "{app}\UniEmu.exe"; Tasks: desktopicon
 
 [Run]
-Filename: "{app}\UniEmu.exe"; Description: "Launch UniEmu after install"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\UniEmu.exe"; Description: "Launch UniEmu"; Flags: nowait postinstall skipifsilent

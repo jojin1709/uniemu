@@ -1,14 +1,23 @@
 // Copyright (c) 2026 JOJIN JOHN. All rights reserved. See LICENSE.
+import "../assets/fonts/Inter-Regular.ttf";
+import "../assets/fonts/Inter-Medium.ttf";
+import "../assets/fonts/Inter-SemiBold.ttf";
+import "../assets/fonts/Inter-Bold.ttf";
+import "../assets/fonts/Inter-ExtraBold.ttf";
+
 import { Theme } from "theme.slint";
-import { ActiveScreen, EmulatorItem, GameItem, HomeFocusZone } from "types.slint";
+import { ActiveScreen, EmulatorItem, GameItem, HomeFocusZone, NotificationItem } from "types.slint";
 import { TopBar } from "components/top_bar.slint";
 import { HomeScreen } from "components/home_screen.slint";
 import { EmulatorsScreen } from "components/emulators_screen.slint";
 import { LibraryScreen } from "components/library_screen.slint";
+import { GetEmulatorsScreen } from "components/get_emulators_screen.slint";
 import { GameOptionsOverlay } from "components/game_options_overlay.slint";
 import { QuickSettingsPanel } from "components/quick_settings_panel.slint";
 import { MissingEmulatorDialog } from "components/missing_emulator_dialog.slint";
 import { AboutScreen } from "components/about_screen.slint";
+import { SearchOverlay } from "components/search_overlay.slint";
+import { NotificationsPanel } from "components/notifications_panel.slint";
 
 component ButtonHint inherits HorizontalLayout {
     in property <string> badge;
@@ -48,20 +57,29 @@ component ButtonHint inherits HorizontalLayout {
 
 export component MainWindow inherits Window {
     title: "UniEmu";
+    icon: @image-url("icons/controller.svg");
     preferred-width: 1280px;
     preferred-height: 720px;
     min-width: 960px;
     min-height: 600px;
     background: Theme.bg-deep;
-    default-font-family: "Segoe UI Variable";
+    default-font-family: "Inter";
+
+    // Responsive scale factor (1080p = 1.0) & 5% safe margin
+    property <float> ui-scale: clamp(root.height / 1080px, 0.65, 2.2);
+    property <length> safe-margin: root.width * 0.05;
 
     // App state properties bound from Rust
     in-out property <ActiveScreen> active-screen: ActiveScreen.home;
     in-out property <[GameItem]> home-games;
     in-out property <[GameItem]> library-games;
+    in-out property <[GameItem]> search-results;
     in-out property <[EmulatorItem]> emulators;
     in-out property <[string]> game-folders;
+    in-out property <[NotificationItem]> notifications;
     in-out property <bool> is-scanning: false;
+    in-out property <bool> has-emulator-configured: false;
+    in-out property <bool> has-folder-configured: false;
 
     in-out property <int> home-selected-index: 0;
     in-out property <HomeFocusZone> home-focus-zone: HomeFocusZone.tiles;
@@ -83,6 +101,9 @@ export component MainWindow inherits Window {
     in-out property <string> options-launch-args: "";
 
     in-out property <bool> quick-settings-open: false;
+    in-out property <bool> search-open: false;
+    in-out property <string> search-overlay-query: "";
+    in-out property <bool> notifications-open: false;
     in-out property <bool> swap-confirm-cancel: false;
     in-out property <bool> fullscreen-on-launch: false;
 
@@ -93,7 +114,11 @@ export component MainWindow inherits Window {
     in property <string> clock-text: "9:41 PM";
     in property <bool> controller-connected: false;
     in property <string> controller-name: "No Controller";
-    in property <image> active-background;
+
+    // Two-layer cross-fading backdrop (300ms)
+    in-out property <image> bg-image-a;
+    in-out property <image> bg-image-b;
+    in-out property <bool> bg-use-b: false;
     in-out property <string> toast-message: "";
 
     // Callbacks handled in Rust
@@ -103,8 +128,10 @@ export component MainWindow inherits Window {
     callback open-library();
     callback navigate(ActiveScreen);
     callback open-quick-settings();
-    callback open-search();
     callback show-toast(string);
+    callback toggle-fullscreen();
+    callback open-external-url(string);
+    callback cycle-compatibility(string);
 
     // Emulators & Folders callbacks
     callback browse-emulator(string);
@@ -113,8 +140,10 @@ export component MainWindow inherits Window {
     callback remove-game-folder(string);
     callback scan-folders();
 
-    // Library filter callback
+    // Library & Search callbacks
     callback library-filter-changed(string, string, string);
+    callback search-overlay-changed(string);
+    callback clear-notifications();
 
     // Game options callbacks
     callback toggle-favorite(string);
@@ -126,9 +155,9 @@ export component MainWindow inherits Window {
     callback toggle-swap-buttons();
     callback toggle-fullscreen-launch();
 
-    // Navigation helpers (called by keyboard & gilrs gamepad bridge)
+    // Navigation helpers
     public function nav-left() {
-        if (options-open || quick-settings-open || missing-emu-open) {
+        if (options-open || quick-settings-open || missing-emu-open || search-open || notifications-open) {
             return;
         }
         if (active-screen == ActiveScreen.home) {
@@ -148,7 +177,7 @@ export component MainWindow inherits Window {
     }
 
     public function nav-right() {
-        if (options-open || quick-settings-open || missing-emu-open) {
+        if (options-open || quick-settings-open || missing-emu-open || search-open || notifications-open) {
             return;
         }
         if (active-screen == ActiveScreen.home) {
@@ -170,7 +199,7 @@ export component MainWindow inherits Window {
     }
 
     public function nav-up() {
-        if (options-open || quick-settings-open || missing-emu-open) {
+        if (options-open || quick-settings-open || missing-emu-open || search-open || notifications-open) {
             return;
         }
         if (active-screen == ActiveScreen.home) {
@@ -185,7 +214,7 @@ export component MainWindow inherits Window {
     }
 
     public function nav-down() {
-        if (options-open || quick-settings-open || missing-emu-open) {
+        if (options-open || quick-settings-open || missing-emu-open || search-open || notifications-open) {
             return;
         }
         if (active-screen == ActiveScreen.home) {
@@ -205,10 +234,14 @@ export component MainWindow inherits Window {
             root.navigate(ActiveScreen.emulators);
             return;
         }
-        if (options-open || quick-settings-open) {
+        if (options-open || quick-settings-open || search-open || notifications-open) {
             return;
         }
         if (active-screen == ActiveScreen.home) {
+            if (home-games.length == 0) {
+                root.add-game-folder();
+                return;
+            }
             if (home-focus-zone == HomeFocusZone.tiles) {
                 if (home-selected-index >= home-games.length) {
                     root.open-library();
@@ -224,16 +257,18 @@ export component MainWindow inherits Window {
                     root.open-game-options(home-games[home-selected-index].id);
                 }
             } else if (home-focus-zone == HomeFocusZone.info) {
-                if (home-info-index == 0 && home-selected-index < home-games.length) {
-                    root.open-game-options(home-games[home-selected-index].id);
+                if (home-info-index == 0) {
+                    root.navigate(ActiveScreen.emulators);
+                } else if (home-info-index == 1 && home-selected-index < home-games.length) {
+                    root.cycle-compatibility(home-games[home-selected-index].id);
                 } else if (home-info-index == 2) {
-                    root.show-toast(controller-connected ? "Controller: " + controller-name : "No controller detected");
+                    root.show-toast(controller-connected ? controller-name + " connected" : "No controller connected");
                 }
             } else if (home-focus-zone == HomeFocusZone.dock) {
                 if (home-dock-index == 0) { root.open-library(); }
                 else if (home-dock-index == 1) { root.navigate(ActiveScreen.emulators); }
-                else if (home-dock-index == 2) { root.navigate(ActiveScreen.downloads); }
-                else if (home-dock-index == 3) { root.navigate(ActiveScreen.store); }
+                else if (home-dock-index == 2) { root.navigate(ActiveScreen.get_emulators); }
+                else if (home-dock-index == 3) { root.open-quick-settings(); }
             }
         }
     }
@@ -241,6 +276,10 @@ export component MainWindow inherits Window {
     public function nav-back() {
         if (missing-emu-open) {
             missing-emu-open = false;
+        } else if (search-open) {
+            search-open = false;
+        } else if (notifications-open) {
+            notifications-open = false;
         } else if (options-open) {
             options-open = false;
         } else if (quick-settings-open) {
@@ -257,44 +296,82 @@ export component MainWindow inherits Window {
             options-open = false;
         } else if (quick-settings-open) {
             quick-settings-open = false;
-        } else if (active-screen == ActiveScreen.home && home-selected-index < home-games.length) {
+        } else if (active-screen == ActiveScreen.home && home-games.length > 0 && home-selected-index < home-games.length) {
             root.open-game-options(home-games[home-selected-index].id);
         } else {
             root.open-quick-settings();
         }
     }
 
-    // Dynamic blurred background artwork + deep navy scrim + bottom-left blue glow
-    Image {
-        source: active-background;
-        width: 100%;
-        height: 100%;
-        image-fit: cover;
-        opacity: 0.55;
+    // 2. Cinematic right-65% backdrop with 300ms cross-fade & subtle Ken Burns slow zoom (1.0 -> 1.04 over 20s)
+    property <float> kb-zoom: 1.0 + 0.02 * (1.0 - Math.cos(mod(animation-tick(), 20s) / 20s * 360deg));
+
+    if home-games.length > 0: Rectangle {
+        x: parent.width * 0.35;
+        y: 0px;
+        width: parent.width * 0.65;
+        height: parent.height;
+        clip: true;
+
+        Image {
+            source: bg-image-a;
+            width: parent.width * kb-zoom;
+            height: parent.height * kb-zoom;
+            x: (parent.width - self.width) / 2;
+            y: (parent.height - self.height) / 2;
+            image-fit: cover;
+            opacity: bg-use-b ? 0.0 : 0.78;
+            animate opacity { duration: 300ms; easing: ease-out; }
+        }
+
+        Image {
+            source: bg-image-b;
+            width: parent.width * kb-zoom;
+            height: parent.height * kb-zoom;
+            x: (parent.width - self.width) / 2;
+            y: (parent.height - self.height) / 2;
+            image-fit: cover;
+            opacity: bg-use-b ? 0.78 : 0.0;
+            animate opacity { duration: 300ms; easing: ease-out; }
+        }
     }
 
+    // Left-to-right gradient scrim (#050a14 at 95%+ on left to transparent on right)
     Rectangle {
         width: 100%;
         height: 100%;
-        background: @linear-gradient(100deg, #050a14ee 0%, #050a14b8 48%, #050a1488 100%);
+        background: @linear-gradient(90deg, #050a14f5 0%, #050a14eb 34%, #050a1499 58%, #050a1428 100%);
     }
 
+    // Top & bottom subtle vignette
     Rectangle {
-        x: -160px;
-        y: parent.height - 340px;
-        width: 580px;
-        height: 520px;
-        border-radius: 290px;
-        background: @radial-gradient(circle, #5aa2ff28 0%, #5aa2ff0a 45%, transparent 72%);
+        width: 100%;
+        height: 100%;
+        background: @linear-gradient(180deg, #050a14b0 0%, transparent 18%, transparent 76%, #050a14e0 100%);
     }
 
-    // Main keyboard focus scope
+    // Bottom-left soft blue radial glow
+    Rectangle {
+        x: -180px;
+        y: parent.height - 360px;
+        width: 620px;
+        height: 540px;
+        border-radius: 310px;
+        background: @radial-gradient(circle, #5aa2ff2c 0%, #5aa2ff0c 45%, transparent 72%);
+    }
+
+    // Main keyboard focus scope (explicit x/y breaks Slint layout size binding loops)
     focus-scope := FocusScope {
-        width: 100%;
-        height: 100%;
+        x: 0px;
+        y: 0px;
+        width: root.width;
+        height: root.height;
 
         key-pressed(event) => {
-            if (event.text == Key.LeftArrow) {
+            if (event.text == Key.F11) {
+                root.toggle-fullscreen();
+                return accept;
+            } else if (event.text == Key.LeftArrow) {
                 root.nav-left();
                 return accept;
             } else if (event.text == Key.RightArrow) {
@@ -326,10 +403,16 @@ export component MainWindow inherits Window {
             TopBar {
                 active-screen: root.active-screen;
                 clock-text: root.clock-text;
+                notification-count: root.notifications.length;
+                safe-margin: root.safe-margin;
+                ui-scale: root.ui-scale;
                 navigate(screen) => { root.navigate(screen); }
-                open-search => { root.open-search(); }
+                open-search => {
+                    root.search-overlay-changed(root.search-overlay-query);
+                    root.search-open = true;
+                }
                 open-quick-settings => { root.open-quick-settings(); }
-                open-notifications => { root.show-toast("All systems ready"); }
+                open-notifications => { root.notifications-open = !root.notifications-open; }
             }
 
             Rectangle {
@@ -346,6 +429,10 @@ export component MainWindow inherits Window {
                     dock-index <=> root.home-dock-index;
                     controller-connected: root.controller-connected;
                     controller-name: root.controller-name;
+                    has-emulator-configured: root.has-emulator-configured;
+                    has-folder-configured: root.has-folder-configured;
+                    ui-scale: root.ui-scale;
+                    safe-margin: root.safe-margin;
 
                     select-game(idx) => { root.select-home-game(idx); }
                     play-game(idx) => {
@@ -360,9 +447,12 @@ export component MainWindow inherits Window {
                     }
                     open-library => { root.open-library(); }
                     navigate(screen) => { root.navigate(screen); }
+                    open-quick-settings => { root.open-quick-settings(); }
                     open-controller-info => {
-                        root.show-toast(root.controller-connected ? "Controller: " + root.controller-name : "No controller connected");
+                        root.show-toast(root.controller-connected ? root.controller-name + " connected" : "No controller connected");
                     }
+                    add-game-folder => { root.add-game-folder(); }
+                    cycle-compatibility(id) => { root.cycle-compatibility(id); }
                 }
 
                 if active-screen == ActiveScreen.emulators: EmulatorsScreen {
@@ -394,33 +484,17 @@ export component MainWindow inherits Window {
                     back => { root.active-screen = ActiveScreen.home; }
                 }
 
+                if active-screen == ActiveScreen.get_emulators: GetEmulatorsScreen {
+                    width: 100%;
+                    height: 100%;
+                    open-url(url) => { root.open-external-url(url); }
+                    back => { root.active-screen = ActiveScreen.home; }
+                }
+
                 if active-screen == ActiveScreen.about: AboutScreen {
                     width: 100%;
                     height: 100%;
                     back => { root.active-screen = ActiveScreen.home; }
-                }
-
-                if active-screen == ActiveScreen.media || active-screen == ActiveScreen.downloads || active-screen == ActiveScreen.store: Rectangle {
-                    width: 100%;
-                    height: 100%;
-                    VerticalLayout {
-                        alignment: center;
-                        spacing: 12px;
-                        Text {
-                            text: active-screen == ActiveScreen.media ? "Media"
-                                : (active-screen == ActiveScreen.downloads ? "Downloads" : "Store");
-                            font-size: 36px;
-                            font-weight: 700;
-                            color: Theme.text-primary;
-                            horizontal-alignment: center;
-                        }
-                        Text {
-                            text: "No items available yet. Press Esc or Back to return to Games.";
-                            font-size: 15px;
-                            color: Theme.text-secondary;
-                            horizontal-alignment: center;
-                        }
-                    }
                 }
             }
         }
@@ -428,8 +502,8 @@ export component MainWindow inherits Window {
 
     // Bottom-right button hints: (X) Select, (O) Back, (=) Options
     HorizontalLayout {
-        x: parent.width - self.preferred-width - 48px;
-        y: parent.height - self.preferred-height - 20px;
+        x: parent.width - self.preferred-width - safe-margin;
+        y: parent.height - self.preferred-height - 16px;
         spacing: 22px;
 
         ButtonHint { badge: "X"; label: "Select"; }
@@ -437,7 +511,6 @@ export component MainWindow inherits Window {
         ButtonHint { badge: "="; label: "Options"; }
     }
 
-    // Phase 6: Game options overlay
     if options-open: GameOptionsOverlay {
         game-id: root.options-game-id;
         game-title: root.options-game-title;
@@ -452,7 +525,6 @@ export component MainWindow inherits Window {
         close => { root.options-open = false; }
     }
 
-    // Phase 6: Quick-settings slide-in panel
     QuickSettingsPanel {
         is-open: root.quick-settings-open;
         controller-connected: root.controller-connected;
@@ -468,7 +540,20 @@ export component MainWindow inherits Window {
         open-about => { root.navigate(ActiveScreen.about); }
     }
 
-    // Phase 4: Missing emulator dialog
+    if search-open: SearchOverlay {
+        results: root.search-results;
+        query <=> root.search-overlay-query;
+        search-changed(q) => { root.search-overlay-changed(q); }
+        play-game(id) => { root.play-game-by-id(id); }
+        close => { root.search-open = false; }
+    }
+
+    if notifications-open: NotificationsPanel {
+        items: root.notifications;
+        clear-all => { root.clear-notifications(); }
+        close => { root.notifications-open = false; }
+    }
+
     if missing-emu-open: MissingEmulatorDialog {
         title: root.missing-emu-title;
         message: root.missing-emu-message;
@@ -479,10 +564,9 @@ export component MainWindow inherits Window {
         close => { root.missing-emu-open = false; }
     }
 
-    // Toast notification pill
     if toast-message != "": Rectangle {
         x: (parent.width - self.width) / 2;
-        y: parent.height - 72px;
+        y: parent.height - 68px;
         width: toast-lbl.preferred-width + 36px;
         height: 38px;
         border-radius: 19px;

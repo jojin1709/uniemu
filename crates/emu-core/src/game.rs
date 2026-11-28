@@ -1,7 +1,55 @@
-﻿// Copyright (c) 2026 JOJIN JOHN. All rights reserved. See LICENSE.
+// Copyright (c) 2026 JOJIN JOHN. All rights reserved. See LICENSE.
 use crate::Console;
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
+
+/// User-editable emulation compatibility rating for a game.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+pub enum Compatibility {
+    #[default]
+    Unknown,
+    Boots,
+    InGame,
+    Playable,
+}
+
+impl Compatibility {
+    pub const fn display_name(self) -> &'static str {
+        match self {
+            Self::Unknown => "Unknown",
+            Self::Boots => "Boots",
+            Self::InGame => "In-game",
+            Self::Playable => "Playable",
+        }
+    }
+
+    pub const fn short_id(self) -> &'static str {
+        match self {
+            Self::Unknown => "unknown",
+            Self::Boots => "boots",
+            Self::InGame => "ingame",
+            Self::Playable => "playable",
+        }
+    }
+
+    pub fn from_id(s: &str) -> Self {
+        match s.trim().to_ascii_lowercase().as_str() {
+            "boots" => Self::Boots,
+            "ingame" | "in-game" => Self::InGame,
+            "playable" => Self::Playable,
+            _ => Self::Unknown,
+        }
+    }
+
+    pub const fn next(self) -> Self {
+        match self {
+            Self::Unknown => Self::Boots,
+            Self::Boots => Self::InGame,
+            Self::InGame => Self::Playable,
+            Self::Playable => Self::Unknown,
+        }
+    }
+}
 
 /// Metadata for a single game entry in the launcher.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -20,6 +68,8 @@ pub struct Game {
     pub launch_args: Option<String>,
     pub latest_update: Option<String>,
     pub achievements_pct: Option<u8>,
+    #[serde(default)]
+    pub compatibility: Compatibility,
 }
 
 /// Runtime options passed when launching a game.

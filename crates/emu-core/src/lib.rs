@@ -1,4 +1,4 @@
-﻿// Copyright (c) 2026 JOJIN JOHN. All rights reserved. See LICENSE.
+// Copyright (c) 2026 JOJIN JOHN. All rights reserved. See LICENSE.
 pub mod console;
 pub mod error;
 pub mod external;
@@ -8,7 +8,7 @@ pub mod registry;
 pub use console::Console;
 pub use error::CoreError;
 pub use external::{substitute_args, ExternalCore};
-pub use game::{Game, LaunchConfig};
+pub use game::{Compatibility, Game, LaunchConfig};
 pub use registry::Registry;
 
 use std::path::Path;

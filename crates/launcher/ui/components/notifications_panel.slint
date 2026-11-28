@@ -1,0 +1,98 @@
+// Copyright (c) 2026 JOJIN JOHN. All rights reserved. See LICENSE.
+import { Theme } from "../theme.slint";
+import { NotificationItem } from "../types.slint";
+
+export component NotificationsPanel inherits Rectangle {
+    in property <[NotificationItem]> items;
+    callback clear-all();
+    callback close();
+
+    width: 100%;
+    height: 100%;
+    background: #03060d66;
+
+    TouchArea { clicked => { root.close(); } }
+
+    Rectangle {
+        width: 340px;
+        height: 360px;
+        x: parent.width - self.width - 48px;
+        y: 72px;
+        border-radius: Theme.radius-tile;
+        background: #0b1324f6;
+        border-width: 1px;
+        border-color: #ffffff24;
+        drop-shadow-blur: 28px;
+        drop-shadow-color: #00000099;
+
+        TouchArea {}
+
+        VerticalLayout {
+            padding: 18px;
+            spacing: 12px;
+
+            HorizontalLayout {
+                alignment: space-between;
+                Text {
+                    text: "Notifications";
+                    font-size: 17px;
+                    font-weight: 700;
+                    color: Theme.text-primary;
+                }
+                if items.length > 0: TouchArea {
+                    width: 60px;
+                    mouse-cursor: pointer;
+                    clicked => { root.clear-all(); }
+                    Text {
+                        text: "Clear";
+                        font-size: 13px;
+                        color: Theme.accent-blue;
+                        horizontal-alignment: right;
+                    }
+                }
+            }
+
+            Rectangle { height: 1px; background: Theme.glass-border; }
+
+            if items.length == 0: VerticalLayout {
+                vertical-stretch: 1;
+                alignment: center;
+                spacing: 6px;
+                Text {
+                    text: "You're all caught up";
+                    font-size: 15px;
+                    font-weight: 600;
+                    color: Theme.text-primary;
+                    horizontal-alignment: center;
+                }
+                Text {
+                    text: "Folder scans and emulator alerts appear here.";
+                    font-size: 12px;
+                    color: Theme.text-muted;
+                    horizontal-alignment: center;
+                }
+            }
+
+            if items.length > 0: VerticalLayout {
+                spacing: 8px;
+                for n in items: Rectangle {
+                    height: 62px;
+                    border-radius: 10px;
+                    background: Theme.glass-bg;
+                    border-width: 1px;
+                    border-color: Theme.glass-border;
+                    VerticalLayout {
+                        padding: 10px;
+                        spacing: 2px;
+                        HorizontalLayout {
+                            alignment: space-between;
+                            Text { text: n.title; font-size: 13px; font-weight: 600; color: Theme.text-primary; }
+                            Text { text: n.time; font-size: 11px; color: Theme.text-muted; }
+                        }
+                        Text { text: n.detail; font-size: 12px; color: Theme.text-secondary; overflow: elide; }
+                    }
+                }
+            }
+        }
+    }
+}

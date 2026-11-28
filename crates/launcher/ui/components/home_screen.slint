@@ -1,7 +1,6 @@
-﻿// Copyright (c) 2026 JOJIN JOHN. All rights reserved. See LICENSE.
+// Copyright (c) 2026 JOJIN JOHN. All rights reserved. See LICENSE.
 import { Theme } from "../theme.slint";
 import { ActiveScreen, GameItem, HomeFocusZone } from "../types.slint";
-import { GlassCard } from "glass_card.slint";
 
 export component HomeScreen inherits Rectangle {
     in property <[GameItem]> games;
@@ -12,28 +11,39 @@ export component HomeScreen inherits Rectangle {
     in-out property <int> dock-index: 0;
     in property <bool> controller-connected: false;
     in property <string> controller-name: "No Controller";
+    in property <bool> has-emulator-configured: false;
+    in property <bool> has-folder-configured: false;
+    in property <float> ui-scale: 1.0;
+    in property <length> safe-margin: 56px;
 
     callback select-game(int);
     callback play-game(int);
     callback open-options(int);
     callback open-library();
     callback navigate(ActiveScreen);
+    callback open-quick-settings();
     callback open-controller-info();
+    callback add-game-folder();
+    callback cycle-compatibility(string);
 
-    // Index of the game whose metadata is shown (clamped to games.length - 1 if grid tile is focused)
+    property <length> sel-tile-size: clamp(root.height * 0.21, 130px, 230px);
+    property <length> unsel-tile-size: clamp(root.height * 0.125, 82px, 140px);
     property <int> display-game-idx: games.length == 0
         ? -1
         : (selected-index >= games.length ? games.length - 1 : selected-index);
 
     property <GameItem> current-game: display-game-idx >= 0 ? games[display-game-idx] : {
         id: "",
-        title: "No Games Found",
-        console: "UniEmu",
+        title: "",
+        console: "",
         console_id: "",
-        last_played_text: "Add a game folder in Emulators & Folders",
-        playtime_text: "0h total",
-        latest_update: "—",
-        achievements_text: "—",
+        last_played_text: "",
+        playtime_text: "",
+        has_last_played: false,
+        emulator_name: "",
+        emulator_installed: false,
+        compatibility: "Unknown",
+        file_info: "",
         is_favorite: false,
         launch_args: "",
         rom_path: "",
@@ -41,44 +51,241 @@ export component HomeScreen inherits Rectangle {
 
     background: transparent;
 
-    VerticalLayout {
-        padding-left: 56px;
-        padding-right: 56px;
-        padding-top: 8px;
-        padding-bottom: 24px;
-        spacing: 18px;
+    // Empty State (First-run Welcome Screen)
+    if games.length == 0: VerticalLayout {
+        padding-left: safe-margin;
+        padding-right: safe-margin;
+        padding-top: 24px * ui-scale;
+        padding-bottom: 42px * ui-scale;
+        spacing: 24px * ui-scale;
+        alignment: space-between;
+
+        VerticalLayout {
+            spacing: 16px * ui-scale;
+            max-width: 680px;
+
+            Text {
+                text: "Welcome to UniEmu";
+                font-size: 48px * ui-scale;
+                font-weight: 800;
+                letter-spacing: -0.8px;
+                color: Theme.text-primary;
+            }
+            Text {
+                text: "Unify your console libraries in one controller-first dashboard. Add your game folders and external emulators to get started.";
+                font-size: 16px * ui-scale;
+                color: Theme.text-secondary;
+                wrap: word-wrap;
+            }
+
+            HorizontalLayout {
+                padding-top: 8px * ui-scale;
+                spacing: 14px * ui-scale;
+                alignment: start;
+
+                Rectangle {
+                    width: 210px * ui-scale;
+                    height: 50px * ui-scale;
+                    border-radius: 25px * ui-scale;
+                    background: Theme.play-fill;
+                    drop-shadow-blur: addg-ta.has-hover ? 24px : 14px;
+                    drop-shadow-color: #5aa2ff77;
+                    addg-ta := TouchArea {
+                        mouse-cursor: pointer;
+                        clicked => { root.add-game-folder(); }
+                    }
+                    HorizontalLayout {
+                        alignment: center;
+                        spacing: 8px;
+                        VerticalLayout {
+                            alignment: center;
+                            Image {
+                                source: @image-url("../icons/folder.svg");
+                                width: 17px * ui-scale;
+                                height: 17px * ui-scale;
+                                colorize: Theme.play-text;
+                            }
+                        }
+                        Text {
+                            text: "Add game folder";
+                            font-size: 15px * ui-scale;
+                            font-weight: 700;
+                            color: Theme.play-text;
+                            vertical-alignment: center;
+                        }
+                    }
+                }
+
+                Rectangle {
+                    width: 210px * ui-scale;
+                    height: 50px * ui-scale;
+                    border-radius: 25px * ui-scale;
+                    background: sete-ta.has-hover ? Theme.glass-bg-hover : Theme.glass-bg;
+                    border-width: 1px;
+                    border-color: Theme.glass-border;
+                    sete-ta := TouchArea {
+                        mouse-cursor: pointer;
+                        clicked => { root.navigate(ActiveScreen.emulators); }
+                    }
+                    Text {
+                        text: "Set up emulators";
+                        font-size: 15px * ui-scale;
+                        font-weight: 600;
+                        color: Theme.text-primary;
+                        horizontal-alignment: center;
+                        vertical-alignment: center;
+                    }
+                }
+            }
+
+            // Live 3-step checklist
+            Rectangle {
+                border-radius: Theme.radius-card;
+                background: Theme.glass-bg;
+                border-width: 1px;
+                border-color: Theme.glass-border;
+                VerticalLayout {
+                    padding: 18px * ui-scale;
+                    spacing: 10px * ui-scale;
+
+                    HorizontalLayout {
+                        spacing: 10px;
+                        Image {
+                            source: @image-url("../icons/check.svg");
+                            width: 16px * ui-scale;
+                            height: 16px * ui-scale;
+                            colorize: has-emulator-configured ? Theme.accent-blue : Theme.text-muted;
+                        }
+                        Text {
+                            text: "1. Configure external emulators (shadPS4, Xenia, etc.)";
+                            font-size: 14px * ui-scale;
+                            color: has-emulator-configured ? Theme.text-primary : Theme.text-secondary;
+                        }
+                    }
+                    HorizontalLayout {
+                        spacing: 10px;
+                        Image {
+                            source: @image-url("../icons/check.svg");
+                            width: 16px * ui-scale;
+                            height: 16px * ui-scale;
+                            colorize: has-folder-configured ? Theme.accent-blue : Theme.text-muted;
+                        }
+                        Text {
+                            text: "2. Add a ROM / package folder to scan your library";
+                            font-size: 14px * ui-scale;
+                            color: has-folder-configured ? Theme.text-primary : Theme.text-secondary;
+                        }
+                    }
+                    HorizontalLayout {
+                        spacing: 10px;
+                        Image {
+                            source: @image-url("../icons/check.svg");
+                            width: 16px * ui-scale;
+                            height: 16px * ui-scale;
+                            colorize: Theme.text-muted;
+                        }
+                        Text {
+                            text: "3. Select a tile and press Play";
+                            font-size: 14px * ui-scale;
+                            color: Theme.text-secondary;
+                        }
+                    }
+                }
+            }
+        }
+
+        // Bottom dock row on welcome screen too
+        HorizontalLayout {
+            spacing: 14px * ui-scale;
+            alignment: start;
+
+            for item[didx] in [
+                { label: "Library", icon: @image-url("../icons/library.svg") },
+                { label: "Emulators", icon: @image-url("../icons/controller.svg") },
+                { label: "Get Emulators", icon: @image-url("../icons/downloads.svg") },
+                { label: "Settings", icon: @image-url("../icons/settings.svg") },
+            ]: Rectangle {
+                width: clamp(root.width * 0.145, 148px, 210px);
+                height: clamp(root.height * 0.085, 58px, 84px);
+                border-radius: Theme.radius-card;
+                background: wd-ta.has-hover ? Theme.glass-bg-hover : Theme.glass-bg;
+                border-width: 1px;
+                border-color: Theme.glass-border;
+
+                wd-ta := TouchArea {
+                    mouse-cursor: pointer;
+                    clicked => {
+                        if (didx == 0) { root.open-library(); }
+                        else if (didx == 1) { root.navigate(ActiveScreen.emulators); }
+                        else if (didx == 2) { root.navigate(ActiveScreen.get_emulators); }
+                        else { root.open-quick-settings(); }
+                    }
+                }
+
+                HorizontalLayout {
+                    padding-left: 16px * ui-scale;
+                    padding-right: 16px * ui-scale;
+                    spacing: 12px * ui-scale;
+                    VerticalLayout {
+                        alignment: center;
+                        Image {
+                            source: item.icon;
+                            width: 20px * ui-scale;
+                            height: 20px * ui-scale;
+                            colorize: Theme.text-primary;
+                        }
+                    }
+                    Text {
+                        text: item.label;
+                        font-size: 14px * ui-scale;
+                        font-weight: 600;
+                        color: Theme.text-primary;
+                        vertical-alignment: center;
+                    }
+                }
+            }
+        }
+    }
+
+    // Main Dashboard (when games exist)
+    if games.length > 0: VerticalLayout {
+        padding-left: safe-margin;
+        padding-right: safe-margin;
+        padding-top: 8px * ui-scale;
+        padding-bottom: 40px * ui-scale;
+        spacing: 0px;
 
         // 1. Horizontal row of game tiles + trailing Library grid tile
         Rectangle {
-            height: 196px;
+            height: sel-tile-size + 10px;
             clip: true;
 
             HorizontalLayout {
-                spacing: 14px;
+                spacing: 14px * ui-scale;
                 alignment: start;
 
                 for game[idx] in games: Rectangle {
                     property <bool> is-selected: idx == selected-index;
                     property <bool> is-focused: focus-zone == HomeFocusZone.tiles && is-selected;
 
-                    width: is-selected ? 190px : 112px;
-                    height: 196px;
+                    width: is-selected ? sel-tile-size : unsel-tile-size;
+                    height: sel-tile-size + 10px;
 
                     animate width { duration: 160ms; easing: ease-out; }
 
                     tile := Rectangle {
-                        y: is-selected ? 2px : 14px;
-                        width: is-selected ? 190px : 112px;
-                        height: is-selected ? 190px : 112px;
+                        y: is-selected ? (tile-touch.pressed ? 4px : 2px) : 14px * ui-scale;
+                        width: is-selected ? sel-tile-size : unsel-tile-size;
+                        height: is-selected ? sel-tile-size : unsel-tile-size;
                         border-radius: Theme.radius-tile;
                         clip: true;
-                        opacity: is-selected ? 1.0 : (tile-touch.has-hover ? 0.94 : 0.78);
+                        opacity: is-selected ? 1.0 : (tile-touch.has-hover ? 0.94 : 0.80);
                         border-width: is-selected ? 3px : 1px;
                         border-color: is-focused
                             ? Theme.text-primary
                             : (is-selected ? #ffffffdd : #ffffff22);
-                        drop-shadow-blur: is-selected ? 22px : 0px;
-                        drop-shadow-color: is-focused ? #5aa2ffaa : (is-selected ? #5aa2ff66 : transparent);
+                        drop-shadow-blur: is-selected ? 24px : 0px;
+                        drop-shadow-color: is-focused ? #5aa2ffbb : (is-selected ? #5aa2ff66 : transparent);
                         background: #0d1628;
 
                         animate y, width, height, opacity, drop-shadow-blur {
@@ -93,7 +300,6 @@ export component HomeScreen inherits Rectangle {
                             image-fit: cover;
                         }
 
-                        // Subtle favorite badge on top-right
                         if game.is_favorite: Rectangle {
                             x: parent.width - 26px;
                             y: 8px;
@@ -106,8 +312,8 @@ export component HomeScreen inherits Rectangle {
                                 width: 11px;
                                 height: 11px;
                                 colorize: Theme.accent-blue;
-                                horizontal-alignment: center;
-                                vertical-alignment: center;
+                                x: (parent.width - self.width) / 2;
+                                y: (parent.height - self.height) / 2;
                             }
                         }
 
@@ -129,22 +335,22 @@ export component HomeScreen inherits Rectangle {
                     property <bool> is-selected: selected-index == games.length;
                     property <bool> is-focused: focus-zone == HomeFocusZone.tiles && is-selected;
 
-                    width: is-selected ? 190px : 112px;
-                    height: 196px;
+                    width: is-selected ? sel-tile-size : unsel-tile-size;
+                    height: sel-tile-size + 10px;
 
                     animate width { duration: 160ms; easing: ease-out; }
 
                     Rectangle {
-                        y: is-selected ? 2px : 14px;
-                        width: is-selected ? 190px : 112px;
-                        height: is-selected ? 190px : 112px;
+                        y: is-selected ? 2px : 14px * ui-scale;
+                        width: is-selected ? sel-tile-size : unsel-tile-size;
+                        height: is-selected ? sel-tile-size : unsel-tile-size;
                         border-radius: Theme.radius-tile;
                         background: grid-touch.has-hover || is-selected ? Theme.glass-bg-hover : Theme.glass-bg;
                         border-width: is-selected ? 3px : 1px;
                         border-color: is-focused ? Theme.text-primary : (is-selected ? #ffffffdd : Theme.glass-border);
-                        opacity: is-selected ? 1.0 : 0.82;
-                        drop-shadow-blur: is-selected ? 22px : 0px;
-                        drop-shadow-color: is-focused ? #5aa2ffaa : transparent;
+                        opacity: is-selected ? 1.0 : 0.80;
+                        drop-shadow-blur: is-selected ? 24px : 0px;
+                        drop-shadow-color: is-focused ? #5aa2ffbb : transparent;
 
                         animate y, width, height, opacity, drop-shadow-blur {
                             duration: 160ms;
@@ -157,15 +363,15 @@ export component HomeScreen inherits Rectangle {
 
                             Image {
                                 source: @image-url("../icons/grid.svg");
-                                width: is-selected ? 38px : 28px;
-                                height: is-selected ? 38px : 28px;
+                                width: is-selected ? 36px * ui-scale : 26px * ui-scale;
+                                height: is-selected ? 36px * ui-scale : 26px * ui-scale;
                                 colorize: #ffffffdd;
                                 horizontal-alignment: center;
                             }
 
                             if is-selected: Text {
-                                text: "Game Library";
-                                font-size: 13px;
+                                text: "Library";
+                                font-size: 13px * ui-scale;
                                 font-weight: 600;
                                 color: Theme.text-primary;
                                 horizontal-alignment: center;
@@ -181,48 +387,50 @@ export component HomeScreen inherits Rectangle {
             }
         }
 
-        // 2. Hero section: Title, Console badge, Play + Options + Last played
+        // 2. Hero block tightly grouped under tile row (proportional spacing, no giant gap)
         VerticalLayout {
-            spacing: 10px;
+            padding-top: 22px * ui-scale;
+            spacing: 10px * ui-scale;
 
             Text {
                 text: selected-index == games.length ? "Game Library" : current-game.title;
-                font-size: 46px;
-                font-weight: 700;
+                font-size: 46px * ui-scale;
+                font-weight: 800;
+                letter-spacing: -0.9px;
                 color: Theme.text-primary;
                 overflow: elide;
             }
 
-            // Console badge pill
+            // Console badge pill (plain text)
             HorizontalLayout {
                 alignment: start;
                 Rectangle {
-                    height: 28px;
-                    width: badge-row.preferred-width + 20px;
-                    border-radius: 14px;
+                    height: 28px * ui-scale;
+                    width: badge-row.preferred-width + 20px * ui-scale;
+                    border-radius: 14px * ui-scale;
                     background: #0a1222cc;
                     border-width: 1px;
                     border-color: #ffffff26;
 
                     badge-row := HorizontalLayout {
-                        padding-left: 10px;
-                        padding-right: 10px;
-                        spacing: 6px;
+                        padding-left: 10px * ui-scale;
+                        padding-right: 10px * ui-scale;
+                        spacing: 6px * ui-scale;
                         alignment: center;
 
                         VerticalLayout {
                             alignment: center;
                             Image {
                                 source: @image-url("../icons/controller.svg");
-                                width: 14px;
-                                height: 14px;
+                                width: 14px * ui-scale;
+                                height: 14px * ui-scale;
                                 colorize: Theme.text-primary;
                             }
                         }
 
                         Text {
                             text: selected-index == games.length ? "All Consoles" : current-game.console;
-                            font-size: 12px;
+                            font-size: 12px * ui-scale;
                             font-weight: 600;
                             color: Theme.text-primary;
                             vertical-alignment: center;
@@ -231,263 +439,295 @@ export component HomeScreen inherits Rectangle {
                 }
             }
 
-            // Action row: Play pill, "..." options button, divider, last played
+            // Action row: Play / Set up emulator pill, "..." options, divider, playtime
             HorizontalLayout {
-                padding-top: 6px;
-                spacing: 14px;
+                padding-top: 6px * ui-scale;
+                spacing: 14px * ui-scale;
                 alignment: start;
 
-                // Play / Open Library primary pill button
                 play-btn := Rectangle {
                     property <bool> is-focused: focus-zone == HomeFocusZone.actions && action-index == 0;
-                    width: 172px;
-                    height: 48px;
-                    border-radius: Theme.radius-pill;
+                    property <bool> needs-emu: selected-index < games.length && !current-game.emulator_installed;
+                    width: needs-emu ? 210px * ui-scale : 172px * ui-scale;
+                    height: 48px * ui-scale;
+                    border-radius: 24px * ui-scale;
                     background: Theme.play-fill;
                     border-width: is-focused ? 3px : 0px;
                     border-color: Theme.accent-blue;
                     drop-shadow-blur: is-focused || play-touch.has-hover ? 26px : 16px;
                     drop-shadow-color: #5aa2ff77;
 
-                    animate drop-shadow-blur { duration: 150ms; easing: ease-out; }
+                    play-touch := TouchArea {
+                        mouse-cursor: pointer;
+                        clicked => {
+                            if (selected-index >= games.length) {
+                                root.open-library();
+                            } else if (needs-emu) {
+                                root.navigate(ActiveScreen.emulators);
+                            } else {
+                                root.play-game(selected-index);
+                            }
+                        }
+                    }
 
                     HorizontalLayout {
-                        spacing: 10px;
                         alignment: center;
-
+                        spacing: 8px * ui-scale;
                         VerticalLayout {
                             alignment: center;
                             Image {
-                                source: selected-index == games.length
-                                    ? @image-url("../icons/grid.svg")
-                                    : @image-url("../icons/play.svg");
-                                width: 16px;
-                                height: 16px;
+                                source: needs-emu ? @image-url("../icons/settings.svg") : @image-url("../icons/play.svg");
+                                width: 15px * ui-scale;
+                                height: 15px * ui-scale;
                                 colorize: Theme.play-text;
                             }
                         }
-
                         Text {
-                            text: selected-index == games.length ? "Open Library" : "Play";
-                            font-size: 16px;
+                            text: selected-index >= games.length
+                                ? "Browse"
+                                : (needs-emu ? "Set up emulator" : "Play");
+                            font-size: 15px * ui-scale;
                             font-weight: 700;
                             color: Theme.play-text;
                             vertical-alignment: center;
                         }
                     }
-
-                    play-touch := TouchArea {
-                        mouse-cursor: pointer;
-                        clicked => {
-                            if (selected-index == games.length) {
-                                root.open-library();
-                            } else if (display-game-idx >= 0) {
-                                root.play-game(display-game-idx);
-                            }
-                        }
-                    }
                 }
 
-                // Round "..." options button
-                if selected-index < games.length && games.length > 0: Rectangle {
+                if selected-index < games.length: Rectangle {
                     property <bool> is-focused: focus-zone == HomeFocusZone.actions && action-index == 1;
-                    width: 48px;
-                    height: 48px;
-                    border-radius: 24px;
-                    background: opt-touch.has-hover || is-focused ? Theme.glass-bg-hover : Theme.glass-bg;
+                    width: 48px * ui-scale;
+                    height: 48px * ui-scale;
+                    border-radius: 24px * ui-scale;
+                    background: opt-ta.has-hover || is-focused ? Theme.glass-bg-hover : Theme.glass-bg;
                     border-width: is-focused ? 2px : 1px;
-                    border-color: is-focused ? Theme.text-primary : Theme.glass-border;
-                    drop-shadow-blur: is-focused ? 16px : 0px;
-                    drop-shadow-color: Theme.accent-blue-soft;
+                    border-color: is-focused ? Theme.accent-blue : Theme.glass-border;
 
+                    opt-ta := TouchArea {
+                        mouse-cursor: pointer;
+                        clicked => { root.open-options(selected-index); }
+                    }
                     Image {
                         source: @image-url("../icons/more.svg");
-                        width: 20px;
-                        height: 20px;
+                        width: 18px * ui-scale;
+                        height: 18px * ui-scale;
                         colorize: Theme.text-primary;
-                        horizontal-alignment: center;
-                        vertical-alignment: center;
-                    }
-
-                    opt-touch := TouchArea {
-                        mouse-cursor: pointer;
-                        clicked => {
-                            if (display-game-idx >= 0) {
-                                root.open-options(display-game-idx);
-                            }
-                        }
+                        x: (parent.width - self.width) / 2;
+                        y: (parent.height - self.height) / 2;
                     }
                 }
 
-                // Thin vertical divider
-                VerticalLayout {
+                if selected-index < games.length: VerticalLayout {
                     alignment: center;
-                    padding-left: 6px;
-                    padding-right: 6px;
                     Rectangle {
                         width: 1px;
-                        height: 22px;
-                        background: #ffffff2a;
+                        height: 20px * ui-scale;
+                        background: #ffffff28;
                     }
                 }
 
-                // Last played & total playtime
-                VerticalLayout {
-                    alignment: center;
-                    Text {
-                        text: selected-index == games.length
-                            ? games.length + " games in library"
-                            : current-game.last_played_text + "  ·  " + current-game.playtime_text;
-                        font-size: 14px;
-                        font-weight: 400;
-                        color: Theme.text-secondary;
-                        vertical-alignment: center;
-                    }
-                }
-            }
-        }
-
-        // 3. Row of 3 glass info cards
-        HorizontalLayout {
-            padding-top: 6px;
-            spacing: 14px;
-            alignment: start;
-
-            // Card 1: Latest update
-            GlassCard {
-                width: 210px;
-                height: 68px;
-                interactive: true;
-                focused: focus-zone == HomeFocusZone.info && info-index == 0;
-                clicked => {
-                    if (display-game-idx >= 0) {
-                        root.open-options(display-game-idx);
-                    }
-                }
-
-                HorizontalLayout {
-                    padding-left: 16px;
-                    padding-right: 16px;
-                    spacing: 14px;
-
-                    VerticalLayout {
-                        alignment: center;
-                        Image {
-                            source: @image-url("../icons/update.svg");
-                            width: 22px;
-                            height: 22px;
-                            colorize: #ffffffcc;
-                        }
-                    }
-
-                    VerticalLayout {
-                        alignment: center;
-                        spacing: 2px;
-                        Text {
-                            text: "Latest update";
-                            font-size: 12px;
-                            color: Theme.text-secondary;
-                        }
-                        Text {
-                            text: current-game.latest_update;
-                            font-size: 14px;
-                            font-weight: 600;
-                            color: Theme.text-primary;
-                        }
-                    }
+                if selected-index < games.length: Text {
+                    text: current-game.last_played_text + " · " + current-game.playtime_text;
+                    font-size: 14px * ui-scale;
+                    color: Theme.text-secondary;
+                    vertical-alignment: center;
                 }
             }
 
-            // Card 2: Achievements
-            GlassCard {
-                width: 210px;
-                height: 68px;
-                interactive: true;
-                focused: focus-zone == HomeFocusZone.info && info-index == 1;
+            // 3. Real data info cards (no fake update/achievements)
+            HorizontalLayout {
+                padding-top: 12px * ui-scale;
+                spacing: 14px * ui-scale;
+                alignment: start;
 
-                HorizontalLayout {
-                    padding-left: 16px;
-                    padding-right: 16px;
-                    spacing: 14px;
+                // Card 1: Emulator used & status
+                if selected-index < games.length && current-game.emulator_name != "": Rectangle {
+                    property <bool> is-focused: focus-zone == HomeFocusZone.info && info-index == 0;
+                    width: clamp(root.width * 0.175, 190px, 260px);
+                    height: 68px * ui-scale;
+                    border-radius: Theme.radius-card;
+                    background: c1-ta.has-hover || is-focused ? Theme.glass-bg-hover : Theme.glass-bg;
+                    border-width: is-focused ? 2px : 1px;
+                    border-color: is-focused ? Theme.accent-blue : Theme.glass-border;
 
-                    VerticalLayout {
-                        alignment: center;
-                        Image {
-                            source: @image-url("../icons/trophy.svg");
-                            width: 22px;
-                            height: 22px;
-                            colorize: #ffffffcc;
-                        }
+                    c1-ta := TouchArea {
+                        mouse-cursor: pointer;
+                        clicked => { root.navigate(ActiveScreen.emulators); }
                     }
 
-                    VerticalLayout {
-                        alignment: center;
-                        spacing: 2px;
-                        Text {
-                            text: "Achievements";
-                            font-size: 12px;
-                            color: Theme.text-secondary;
+                    HorizontalLayout {
+                        padding-left: 16px * ui-scale;
+                        padding-right: 16px * ui-scale;
+                        spacing: 12px * ui-scale;
+                        VerticalLayout {
+                            alignment: center;
+                            Image {
+                                source: @image-url("../icons/terminal.svg");
+                                width: 20px * ui-scale;
+                                height: 20px * ui-scale;
+                                colorize: current-game.emulator_installed ? Theme.accent-blue : Theme.text-muted;
+                            }
                         }
-                        Text {
-                            text: current-game.achievements_text;
-                            font-size: 14px;
-                            font-weight: 600;
-                            color: Theme.text-primary;
-                        }
-                    }
-                }
-            }
-
-            // Card 3: Controller status
-            GlassCard {
-                width: 226px;
-                height: 68px;
-                interactive: true;
-                focused: focus-zone == HomeFocusZone.info && info-index == 2;
-                clicked => { root.open-controller-info(); }
-
-                HorizontalLayout {
-                    padding-left: 16px;
-                    padding-right: 16px;
-                    spacing: 14px;
-
-                    VerticalLayout {
-                        alignment: center;
-                        Image {
-                            source: @image-url("../icons/controller.svg");
-                            width: 22px;
-                            height: 22px;
-                            colorize: #ffffffcc;
-                        }
-                    }
-
-                    VerticalLayout {
-                        alignment: center;
-                        spacing: 2px;
-                        Text {
-                            text: "Controller";
-                            font-size: 12px;
-                            color: Theme.text-secondary;
-                        }
-                        HorizontalLayout {
-                            spacing: 7px;
-                            alignment: start;
-
+                        VerticalLayout {
+                            alignment: center;
+                            spacing: 2px;
                             Text {
-                                text: controller-connected ? "Connected" : "Disconnected";
-                                font-size: 14px;
+                                text: "Emulator";
+                                font-size: 11px * ui-scale;
+                                color: Theme.text-muted;
+                            }
+                            Text {
+                                text: current-game.emulator_name + (current-game.emulator_installed ? " (Ready)" : " (Not set)");
+                                font-size: 13px * ui-scale;
                                 font-weight: 600;
                                 color: Theme.text-primary;
-                                vertical-alignment: center;
+                                overflow: elide;
                             }
+                        }
+                    }
+                }
 
-                            VerticalLayout {
-                                alignment: center;
-                                Rectangle {
-                                    width: 7px;
-                                    height: 7px;
-                                    border-radius: 3.5px;
-                                    background: controller-connected ? Theme.status-connected : Theme.status-disconnected;
+                // Card 2: Compatibility badge (user-editable on click)
+                if selected-index < games.length: Rectangle {
+                    property <bool> is-focused: focus-zone == HomeFocusZone.info && info-index == 1;
+                    width: clamp(root.width * 0.155, 170px, 230px);
+                    height: 68px * ui-scale;
+                    border-radius: Theme.radius-card;
+                    background: c2-ta.has-hover || is-focused ? Theme.glass-bg-hover : Theme.glass-bg;
+                    border-width: is-focused ? 2px : 1px;
+                    border-color: is-focused ? Theme.accent-blue : Theme.glass-border;
+
+                    c2-ta := TouchArea {
+                        mouse-cursor: pointer;
+                        clicked => { root.cycle-compatibility(current-game.id); }
+                    }
+
+                    HorizontalLayout {
+                        padding-left: 16px * ui-scale;
+                        padding-right: 16px * ui-scale;
+                        spacing: 12px * ui-scale;
+                        VerticalLayout {
+                            alignment: center;
+                            Image {
+                                source: @image-url("../icons/check.svg");
+                                width: 20px * ui-scale;
+                                height: 20px * ui-scale;
+                                colorize: Theme.accent-blue;
+                            }
+                        }
+                        VerticalLayout {
+                            alignment: center;
+                            spacing: 2px;
+                            Text {
+                                text: "Compatibility";
+                                font-size: 11px * ui-scale;
+                                color: Theme.text-muted;
+                            }
+                            Text {
+                                text: current-game.compatibility;
+                                font-size: 13px * ui-scale;
+                                font-weight: 600;
+                                color: Theme.text-primary;
+                            }
+                        }
+                    }
+                }
+
+                // Card 3: File format & size (hidden if empty)
+                if selected-index < games.length && current-game.file_info != "": Rectangle {
+                    width: clamp(root.width * 0.155, 165px, 225px);
+                    height: 68px * ui-scale;
+                    border-radius: Theme.radius-card;
+                    background: Theme.glass-bg;
+                    border-width: 1px;
+                    border-color: Theme.glass-border;
+
+                    HorizontalLayout {
+                        padding-left: 16px * ui-scale;
+                        padding-right: 16px * ui-scale;
+                        spacing: 12px * ui-scale;
+                        VerticalLayout {
+                            alignment: center;
+                            Image {
+                                source: @image-url("../icons/folder.svg");
+                                width: 20px * ui-scale;
+                                height: 20px * ui-scale;
+                                colorize: Theme.text-secondary;
+                            }
+                        }
+                        VerticalLayout {
+                            alignment: center;
+                            spacing: 2px;
+                            Text {
+                                text: "Format & Size";
+                                font-size: 11px * ui-scale;
+                                color: Theme.text-muted;
+                            }
+                            Text {
+                                text: current-game.file_info;
+                                font-size: 13px * ui-scale;
+                                font-weight: 600;
+                                color: Theme.text-primary;
+                            }
+                        }
+                    }
+                }
+
+                // Card 4: Controller live status
+                Rectangle {
+                    property <bool> is-focused: focus-zone == HomeFocusZone.info && info-index == 2;
+                    width: clamp(root.width * 0.255, 250px, 355px);
+                    height: 68px * ui-scale;
+                    border-radius: Theme.radius-card;
+                    background: c4-ta.has-hover || is-focused ? Theme.glass-bg-hover : Theme.glass-bg;
+                    border-width: is-focused ? 2px : 1px;
+                    border-color: is-focused ? Theme.accent-blue : Theme.glass-border;
+
+                    c4-ta := TouchArea {
+                        mouse-cursor: pointer;
+                        clicked => { root.open-controller-info(); }
+                    }
+
+                    HorizontalLayout {
+                        padding-left: 16px * ui-scale;
+                        padding-right: 16px * ui-scale;
+                        spacing: 12px * ui-scale;
+                        VerticalLayout {
+                            alignment: center;
+                            Image {
+                                source: @image-url("../icons/controller.svg");
+                                width: 20px * ui-scale;
+                                height: 20px * ui-scale;
+                                colorize: controller-connected ? Theme.text-primary : Theme.text-muted;
+                            }
+                        }
+                        VerticalLayout {
+                            alignment: center;
+                            spacing: 2px;
+                            Text {
+                                text: "Controller";
+                                font-size: 11px * ui-scale;
+                                color: Theme.text-muted;
+                            }
+                            HorizontalLayout {
+                                spacing: 7px;
+                                Text {
+                                    text: controller-connected
+                                        ? controller-name + " connected"
+                                        : "No controller connected, plug in or pair one";
+                                    font-size: 12px * ui-scale;
+                                    font-weight: 600;
+                                    color: controller-connected ? Theme.text-primary : Theme.text-secondary;
+                                    overflow: elide;
+                                }
+                                if controller-connected: VerticalLayout {
+                                    alignment: center;
+                                    Rectangle {
+                                        width: 8px;
+                                        height: 8px;
+                                        border-radius: 4px;
+                                        background: Theme.status-connected;
+                                    }
                                 }
                             }
                         }
@@ -496,130 +736,54 @@ export component HomeScreen inherits Rectangle {
             }
         }
 
-        // 4. Dock row of 4 glass tiles: Library, Emulators, Downloads, Store
+        Rectangle { vertical-stretch: 1; }
+
+        // 4. Dock row at bottom with proper margin: Library, Emulators, Get Emulators, Settings
         HorizontalLayout {
-            padding-top: 2px;
-            spacing: 14px;
+            spacing: 14px * ui-scale;
             alignment: start;
 
-            // Library
-            GlassCard {
-                width: 175px;
-                height: 62px;
-                interactive: true;
-                focused: focus-zone == HomeFocusZone.dock && dock-index == 0;
-                clicked => { root.open-library(); }
+            for item[didx] in [
+                { label: "Library", icon: @image-url("../icons/library.svg") },
+                { label: "Emulators", icon: @image-url("../icons/controller.svg") },
+                { label: "Get Emulators", icon: @image-url("../icons/downloads.svg") },
+                { label: "Settings", icon: @image-url("../icons/settings.svg") },
+            ]: Rectangle {
+                property <bool> is-focused: focus-zone == HomeFocusZone.dock && dock-index == didx;
+                width: clamp(root.width * 0.145, 148px, 215px);
+                height: clamp(root.height * 0.082, 56px, 84px);
+                border-radius: Theme.radius-card;
+                background: d-ta.has-hover || is-focused ? Theme.glass-bg-hover : Theme.glass-bg;
+                border-width: is-focused ? 2px : 1px;
+                border-color: is-focused ? Theme.accent-blue : Theme.glass-border;
 
-                HorizontalLayout {
-                    padding-left: 18px;
-                    spacing: 14px;
-                    alignment: start;
-                    VerticalLayout {
-                        alignment: center;
-                        Image {
-                            source: @image-url("../icons/library.svg");
-                            width: 22px;
-                            height: 22px;
-                            colorize: #ffffffdd;
-                        }
-                    }
-                    Text {
-                        text: "Library";
-                        font-size: 14px;
-                        font-weight: 500;
-                        color: Theme.text-primary;
-                        vertical-alignment: center;
+                d-ta := TouchArea {
+                    mouse-cursor: pointer;
+                    clicked => {
+                        if (didx == 0) { root.open-library(); }
+                        else if (didx == 1) { root.navigate(ActiveScreen.emulators); }
+                        else if (didx == 2) { root.navigate(ActiveScreen.get_emulators); }
+                        else { root.open-quick-settings(); }
                     }
                 }
-            }
-
-            // Emulators
-            GlassCard {
-                width: 175px;
-                height: 62px;
-                interactive: true;
-                focused: focus-zone == HomeFocusZone.dock && dock-index == 1;
-                clicked => { root.navigate(ActiveScreen.emulators); }
 
                 HorizontalLayout {
-                    padding-left: 18px;
-                    spacing: 14px;
-                    alignment: start;
+                    padding-left: 16px * ui-scale;
+                    padding-right: 16px * ui-scale;
+                    spacing: 12px * ui-scale;
                     VerticalLayout {
                         alignment: center;
                         Image {
-                            source: @image-url("../icons/controller.svg");
-                            width: 22px;
-                            height: 22px;
-                            colorize: #ffffffdd;
+                            source: item.icon;
+                            width: 20px * ui-scale;
+                            height: 20px * ui-scale;
+                            colorize: Theme.text-primary;
                         }
                     }
                     Text {
-                        text: "Emulators";
-                        font-size: 14px;
-                        font-weight: 500;
-                        color: Theme.text-primary;
-                        vertical-alignment: center;
-                    }
-                }
-            }
-
-            // Downloads
-            GlassCard {
-                width: 175px;
-                height: 62px;
-                interactive: true;
-                focused: focus-zone == HomeFocusZone.dock && dock-index == 2;
-                clicked => { root.navigate(ActiveScreen.downloads); }
-
-                HorizontalLayout {
-                    padding-left: 18px;
-                    spacing: 14px;
-                    alignment: start;
-                    VerticalLayout {
-                        alignment: center;
-                        Image {
-                            source: @image-url("../icons/downloads.svg");
-                            width: 22px;
-                            height: 22px;
-                            colorize: #ffffffdd;
-                        }
-                    }
-                    Text {
-                        text: "Downloads";
-                        font-size: 14px;
-                        font-weight: 500;
-                        color: Theme.text-primary;
-                        vertical-alignment: center;
-                    }
-                }
-            }
-
-            // Store
-            GlassCard {
-                width: 175px;
-                height: 62px;
-                interactive: true;
-                focused: focus-zone == HomeFocusZone.dock && dock-index == 3;
-                clicked => { root.navigate(ActiveScreen.store); }
-
-                HorizontalLayout {
-                    padding-left: 18px;
-                    spacing: 14px;
-                    alignment: start;
-                    VerticalLayout {
-                        alignment: center;
-                        Image {
-                            source: @image-url("../icons/store.svg");
-                            width: 22px;
-                            height: 22px;
-                            colorize: #ffffffdd;
-                        }
-                    }
-                    Text {
-                        text: "Store";
-                        font-size: 14px;
-                        font-weight: 500;
+                        text: item.label;
+                        font-size: 14px * ui-scale;
+                        font-weight: 600;
                         color: Theme.text-primary;
                         vertical-alignment: center;
                     }

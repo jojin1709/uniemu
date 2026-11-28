@@ -1,4 +1,4 @@
-﻿// Copyright (c) 2026 JOJIN JOHN. All rights reserved. See LICENSE.
+// Copyright (c) 2026 JOJIN JOHN. All rights reserved. See LICENSE.
 use crate::{Console, CoreError, EmulatorCore, Game, LaunchConfig};
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command};
@@ -162,6 +162,7 @@ mod tests {
             launch_args: None,
             latest_update: None,
             achievements_pct: None,
+            compatibility: crate::Compatibility::Unknown,
         }
     }
 

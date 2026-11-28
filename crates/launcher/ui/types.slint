@@ -8,8 +8,11 @@ export struct GameItem {
     bg_cover: image,
     last_played_text: string,
     playtime_text: string,
-    latest_update: string,
-    achievements_text: string,
+    has_last_played: bool,
+    emulator_name: string,
+    emulator_installed: bool,
+    compatibility: string,
+    file_info: string,
     is_favorite: bool,
     launch_args: string,
     rom_path: string,
@@ -24,14 +27,18 @@ export struct EmulatorItem {
     default_args: string,
 }
 
+export struct NotificationItem {
+    title: string,
+    detail: string,
+    time: string,
+}
+
 export enum ActiveScreen {
     home,
     library,
     emulators,
+    get_emulators,
     about,
-    media,
-    downloads,
-    store,
 }
 
 export enum HomeFocusZone {

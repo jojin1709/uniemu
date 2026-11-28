@@ -1,4 +1,4 @@
-﻿// Copyright (c) 2026 JOJIN JOHN. All rights reserved. See LICENSE.
+// Copyright (c) 2026 JOJIN JOHN. All rights reserved. See LICENSE.
 //! JSON-persisted application settings for emulators, game folders, and controller options.
 
 use emu_core::{Console, ExternalCore, Registry};
@@ -45,6 +45,16 @@ impl Default for ControllerSettings {
     }
 }
 
+/// Persisted window geometry.
+#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
+pub struct WindowState {
+    pub width: Option<u32>,
+    pub height: Option<u32>,
+    pub x: Option<i32>,
+    pub y: Option<i32>,
+    pub maximized: bool,
+}
+
 /// Root settings persisted to `settings.json`.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct AppSettings {
@@ -54,6 +64,8 @@ pub struct AppSettings {
     pub controller: ControllerSettings,
     #[serde(default)]
     pub fullscreen_on_launch: bool,
+    #[serde(default)]
+    pub window: WindowState,
 }
 
 impl Default for AppSettings {
@@ -92,6 +104,7 @@ impl Default for AppSettings {
             game_folders: Vec::new(),
             controller: ControllerSettings::default(),
             fullscreen_on_launch: false,
+            window: WindowState::default(),
         }
     }
 }
@@ -149,11 +162,11 @@ impl AppSettings {
 pub fn default_data_dir() -> PathBuf {
     #[cfg(target_os = "windows")]
     {
-        if let Ok(appdata) = std::env::var("APPDATA") {
-            return PathBuf::from(appdata).join("UniEmu");
-        }
         if let Ok(local) = std::env::var("LOCALAPPDATA") {
             return PathBuf::from(local).join("UniEmu");
+        }
+        if let Ok(appdata) = std::env::var("APPDATA") {
+            return PathBuf::from(appdata).join("UniEmu");
         }
     }
     if let Ok(xdg) = std::env::var("XDG_DATA_HOME") {

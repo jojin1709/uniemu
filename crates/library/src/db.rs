@@ -1,7 +1,7 @@
-﻿// Copyright (c) 2026 JOJIN JOHN. All rights reserved. See LICENSE.
+// Copyright (c) 2026 JOJIN JOHN. All rights reserved. See LICENSE.
 use crate::{LibraryError, ScannedGame};
 use chrono::Utc;
-use emu_core::{Console, Game};
+use emu_core::{Compatibility, Console, Game};
 use rusqlite::{params, Connection};
 use std::path::{Path, PathBuf};
 
@@ -44,10 +44,16 @@ impl LibraryDb {
                 is_favorite INTEGER NOT NULL DEFAULT 0,
                 launch_args TEXT,
                 latest_update TEXT,
-                achievements_pct INTEGER
+                achievements_pct INTEGER,
+                compatibility TEXT NOT NULL DEFAULT 'unknown'
             );
             ",
         )?;
+        // Safe migration for existing databases created before `compatibility` existed
+        let _ = self.conn.execute(
+            "ALTER TABLE games ADD COLUMN compatibility TEXT NOT NULL DEFAULT 'unknown'",
+            [],
+        );
         Ok(())
     }
 
@@ -83,9 +89,9 @@ impl LibraryDb {
             INSERT INTO games (
                 id, title, console, rom_path, cover_path,
                 last_played, total_playtime_secs, is_favorite,
-                launch_args, latest_update, achievements_pct
+                launch_args, latest_update, achievements_pct, compatibility
             )
-            VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)
+            VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12)
             ON CONFLICT(id) DO UPDATE SET
                 title = excluded.title,
                 console = excluded.console,
@@ -96,7 +102,8 @@ impl LibraryDb {
                 is_favorite = excluded.is_favorite,
                 launch_args = excluded.launch_args,
                 latest_update = excluded.latest_update,
-                achievements_pct = excluded.achievements_pct
+                achievements_pct = excluded.achievements_pct,
+                compatibility = excluded.compatibility
             ",
             params![
                 game.id,
@@ -110,6 +117,7 @@ impl LibraryDb {
                 game.launch_args,
                 game.latest_update,
                 game.achievements_pct.map(i32::from),
+                game.compatibility.short_id(),
             ],
         )?;
         Ok(())
@@ -121,7 +129,7 @@ impl LibraryDb {
             "
             SELECT id, title, console, rom_path, cover_path,
                    last_played, total_playtime_secs, is_favorite,
-                   launch_args, latest_update, achievements_pct
+                   launch_args, latest_update, achievements_pct, compatibility
             FROM games
             ORDER BY COALESCE(last_played, 0) DESC, is_favorite DESC, title COLLATE NOCASE ASC
             ",
@@ -134,6 +142,7 @@ impl LibraryDb {
             let playtime: i64 = row.get(6)?;
             let fav: i32 = row.get(7)?;
             let ach: Option<i32> = row.get(10)?;
+            let compat_str: String = row.get(11)?;
 
             Ok((
                 row.get::<_, String>(0)?,
@@ -147,6 +156,7 @@ impl LibraryDb {
                 row.get::<_, Option<String>>(8)?,
                 row.get::<_, Option<String>>(9)?,
                 ach,
+                compat_str,
             ))
         })?;
 
@@ -164,6 +174,7 @@ impl LibraryDb {
                 launch_args,
                 latest_update,
                 ach,
+                compat_str,
             ) = item?;
 
             let console = Console::from_id(&console_str)
@@ -181,6 +192,7 @@ impl LibraryDb {
                 launch_args,
                 latest_update,
                 achievements_pct: ach.and_then(|v| u8::try_from(v.clamp(0, 100)).ok()),
+                compatibility: Compatibility::from_id(&compat_str),
             });
         }
 
@@ -244,6 +256,18 @@ impl LibraryDb {
         let updated = self.conn.execute(
             "UPDATE games SET cover_path = ?1 WHERE id = ?2",
             params![cover_str, game_id],
+        )?;
+        if updated == 0 {
+            return Err(LibraryError::GameNotFound(game_id.to_string()));
+        }
+        Ok(())
+    }
+
+    /// Updates a game's user-set compatibility status.
+    pub fn set_compatibility(&self, game_id: &str, compat: Compatibility) -> Result<(), LibraryError> {
+        let updated = self.conn.execute(
+            "UPDATE games SET compatibility = ?1 WHERE id = ?2",
+            params![compat.short_id(), game_id],
         )?;
         if updated == 0 {
             return Err(LibraryError::GameNotFound(game_id.to_string()));

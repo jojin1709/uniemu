@@ -1,9 +1,8 @@
-﻿// Copyright (c) 2026 JOJIN JOHN. All rights reserved. See LICENSE.
-use emu_core::{Console, Game};
+// Copyright (c) 2026 JOJIN JOHN. All rights reserved. See LICENSE.
+use emu_core::{Compatibility, Console, Game};
 use std::path::PathBuf;
 
-/// Returns 8 fictional demo games so the PS5-inspired Home screen is immediately
-/// populated before the user scans their local ROM folders.
+/// Returns 8 fictional demo games (only used when UNIEMU_DEMO=1).
 pub fn demo_games() -> Vec<Game> {
     let now = chrono::Utc::now().timestamp();
     vec![
@@ -17,8 +16,9 @@ pub fn demo_games() -> Vec<Game> {
             total_playtime_secs: 14 * 3600,
             is_favorite: true,
             launch_args: None,
-            latest_update: Some("v1.2.0".to_string()),
-            achievements_pct: Some(42),
+            latest_update: None,
+            achievements_pct: None,
+            compatibility: Compatibility::InGame,
         },
         Game {
             id: "demo-verdant-horizon".to_string(),
@@ -30,8 +30,9 @@ pub fn demo_games() -> Vec<Game> {
             total_playtime_secs: 9 * 3600,
             is_favorite: false,
             launch_args: None,
-            latest_update: Some("v1.0.4".to_string()),
-            achievements_pct: Some(68),
+            latest_update: None,
+            achievements_pct: None,
+            compatibility: Compatibility::Playable,
         },
         Game {
             id: "demo-nebula-drift".to_string(),
@@ -43,8 +44,9 @@ pub fn demo_games() -> Vec<Game> {
             total_playtime_secs: 21 * 3600,
             is_favorite: true,
             launch_args: None,
-            latest_update: Some("v2.1.0".to_string()),
-            achievements_pct: Some(81),
+            latest_update: None,
+            achievements_pct: None,
+            compatibility: Compatibility::Unknown,
         },
         Game {
             id: "demo-crimson-ronin".to_string(),
@@ -56,8 +58,9 @@ pub fn demo_games() -> Vec<Game> {
             total_playtime_secs: 32 * 3600,
             is_favorite: false,
             launch_args: None,
-            latest_update: Some("v1.4.2".to_string()),
-            achievements_pct: Some(55),
+            latest_update: None,
+            achievements_pct: None,
+            compatibility: Compatibility::Boots,
         },
         Game {
             id: "demo-ancient-sanctum".to_string(),
@@ -69,8 +72,9 @@ pub fn demo_games() -> Vec<Game> {
             total_playtime_secs: 18 * 3600,
             is_favorite: false,
             launch_args: None,
-            latest_update: Some("v1.0.0".to_string()),
-            achievements_pct: Some(29),
+            latest_update: None,
+            achievements_pct: None,
+            compatibility: Compatibility::Playable,
         },
         Game {
             id: "demo-skyline-echoes".to_string(),
@@ -82,8 +86,9 @@ pub fn demo_games() -> Vec<Game> {
             total_playtime_secs: 4 * 3600,
             is_favorite: false,
             launch_args: None,
-            latest_update: Some("v1.1.0".to_string()),
-            achievements_pct: Some(12),
+            latest_update: None,
+            achievements_pct: None,
+            compatibility: Compatibility::Unknown,
         },
         Game {
             id: "demo-frostpeak-ascent".to_string(),
@@ -95,8 +100,9 @@ pub fn demo_games() -> Vec<Game> {
             total_playtime_secs: 0,
             is_favorite: false,
             launch_args: None,
-            latest_update: Some("v1.0.2".to_string()),
-            achievements_pct: Some(0),
+            latest_update: None,
+            achievements_pct: None,
+            compatibility: Compatibility::InGame,
         },
         Game {
             id: "demo-voidwarden".to_string(),
@@ -108,8 +114,9 @@ pub fn demo_games() -> Vec<Game> {
             total_playtime_secs: 7 * 3600,
             is_favorite: false,
             launch_args: None,
-            latest_update: Some("v1.3.1".to_string()),
-            achievements_pct: Some(36),
+            latest_update: None,
+            achievements_pct: None,
+            compatibility: Compatibility::Playable,
         },
     ]
 }
