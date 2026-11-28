@@ -201,4 +201,6 @@ On Windows, UniEmu stores `library.db` and `settings.json` in `%APPDATA%\UniEmu`
 
 **Developed by JOJIN JOHN**
 
+[LinkedIn](https://www.linkedin.com/in/jojin-john/) · [jojinn1709@gmail.com](mailto:jojinn1709@gmail.com)
+
 </div>

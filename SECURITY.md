@@ -12,7 +12,7 @@ Please do **not** open public GitHub issues for security vulnerabilities.
 
 Instead, report vulnerabilities privately through either:
 1. **GitHub Private Vulnerability Reporting**: Use the **Security** tab → **Report a vulnerability** on [github.com/jojin1709/uniemu](https://github.com/jojin1709/uniemu/security).
-2. **Email**: Send details to **[YOUR_EMAIL]**.
+2. **Email**: Send details to **jojinn1709@gmail.com**.
 
 Please include:
 - A clear description of the vulnerability and potential impact.
