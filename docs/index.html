@@ -1,373 +1,317 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>UniEmu — Every console. One launcher.</title>
-  <meta name="description" content="UniEmu puts your PS4, PS5, Xbox 360 and other game libraries in one controller-friendly Windows 10/11 dashboard and starts each game in the emulator you choose.">
-  <meta name="theme-color" content="#07090f">
-  <link rel="canonical" href="https://jojin1709.github.io/uniemu/">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>UniEmu — Every console, on your PC.</title>
+  <meta name="description" content="Put your PS4, PS5, Xbox 360 and other game libraries in one controller-friendly Windows 10/11 dashboard and launch each game in the right emulator." />
+  <meta name="theme-color" content="#fbfaf7" />
+  <meta name="color-scheme" content="light" />
+  <link rel="canonical" href="https://jojin1709.github.io/uniemu/" />
 
-  <meta property="og:type" content="website">
-  <meta property="og:url" content="https://jojin1709.github.io/uniemu/">
-  <meta property="og:title" content="UniEmu — Every console. One launcher.">
-  <meta property="og:description" content="Controller-friendly Windows 10/11 launcher for PS4, PS5, Xbox 360 and custom external emulators. Built in Rust with Slint.">
-  <meta property="og:image" content="https://jojin1709.github.io/uniemu/assets/og-image.png">
-  <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="UniEmu — Every console. One launcher.">
-  <meta name="twitter:description" content="Put your console game libraries in one controller-friendly dashboard.">
-  <meta name="twitter:image" content="https://jojin1709.github.io/uniemu/assets/og-image.png">
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://jojin1709.github.io/uniemu/" />
+  <meta property="og:title" content="UniEmu — Every console, on your PC." />
+  <meta property="og:description" content="Controller-friendly Windows 10/11 game-console launcher built in pure Rust with Slint." />
+  <meta property="og:image" content="https://jojin1709.github.io/uniemu/assets/og-image.png" />
+  <meta name="twitter:card" content="summary_large_image" />
 
-  <link rel="icon" type="image/svg+xml" href="./assets/favicon.svg">
-  <link rel="apple-touch-icon" href="./assets/apple-touch-icon.png">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500&family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./css/style.css">
+  <link rel="icon" type="image/svg+xml" href="./assets/favicon.svg" />
+  <link rel="apple-touch-icon" href="./assets/apple-touch-icon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./css/style.css" />
 </head>
 <body>
-  <header class="site-nav">
-    <div class="container nav-row">
-      <a href="#top" class="brand">
-        <img src="./assets/logo.svg" alt="" width="28" height="28">
-        <span>UniEmu</span>
-      </a>
+  <a class="skip" href="#main">Skip to content</a>
 
-      <nav class="nav-links" aria-label="Main navigation">
-        <a href="#features">Features</a>
-        <a href="#consoles">Consoles</a>
-        <a href="#download">Download</a>
-        <a href="#faq">FAQ</a>
-        <a href="https://github.com/jojin1709/uniemu" target="_blank" rel="noopener">GitHub</a>
-        <a href="#download" class="btn-nav">Download</a>
-      </nav>
+  <header class="wrap top">
+    <a class="brand" href="#main" aria-label="UniEmu home">
+      <span class="brand-mark" aria-hidden="true">
+        <img src="./assets/logo.svg" alt="" width="36" height="36" />
+      </span>
+      UniEmu
+    </a>
 
-      <button class="menu-toggle" id="menu-toggle" type="button" aria-label="Toggle menu" aria-expanded="false" aria-controls="mobile-nav">
-        <span></span><span></span>
-      </button>
-    </div>
-
-    <div class="mobile-nav" id="mobile-nav" hidden>
+    <nav aria-label="Main">
+      <a href="#demo">Demo</a>
       <a href="#features">Features</a>
       <a href="#consoles">Consoles</a>
-      <a href="#download">Download</a>
       <a href="#faq">FAQ</a>
-      <a href="https://github.com/jojin1709/uniemu" target="_blank" rel="noopener">GitHub</a>
-    </div>
+      <a class="nav-github" href="https://github.com/jojin1709/uniemu" target="_blank" rel="noopener">
+        <svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>
+        GitHub
+      </a>
+    </nav>
   </header>
 
-  <main id="top">
-    <!-- 2. Hero -->
-    <section class="hero">
-      <div class="container">
-        <div class="hero-copy">
-          <h1>Every console.<br>One launcher.</h1>
-          <p class="lead">
-            UniEmu puts your PS4, PS5, Xbox 360 and other game libraries in one controller-friendly dashboard and starts each game in the emulator you choose.
+  <main id="main">
+    <!-- Hero -->
+    <section class="wrap hero" aria-labelledby="headline">
+      <div class="pitch">
+        <h1 id="headline">Every console,<br />on your <em>PC.</em></h1>
+        <p>
+          UniEmu puts your PS4, PS5, Xbox 360 and other game libraries in one controller-friendly dashboard and starts each game in the emulator you choose.
+        </p>
+
+        <div class="downloads" id="download">
+          <a class="primary" id="btn-setup" href="https://github.com/jojin1709/uniemu/releases/latest" target="_blank" rel="noopener">Download for Windows ↓</a>
+          <a href="#demo">See screenshots ↓</a>
+        </div>
+
+        <div class="platform" id="platform-meta">
+          <span id="release-meta">v0.1.0 · Windows 10/11 64-bit</span>
+          <span>·</span>
+          <a id="btn-portable" href="https://github.com/jojin1709/uniemu/releases/latest" target="_blank" rel="noopener">Portable .zip</a>
+          <span>·</span>
+          <a href="https://github.com/jojin1709/uniemu/releases" target="_blank" rel="noopener">All releases</a>
+        </div>
+
+        <details class="first-run">
+          <summary>
+            <svg class="glyph" aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7" fill="none" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 16v-4.5M12 8h.01"/></svg>
+            First launch &amp; build from source
+          </summary>
+          <p>
+            Windows may warn about new unsigned apps. Click <strong>More info</strong>, then <strong>Run anyway</strong>. Or build directly from source with Cargo:
           </p>
-          <div class="hero-actions">
-            <a href="#download" class="btn-primary" id="hero-download-btn">Download for Windows</a>
-            <a href="https://github.com/jojin1709/uniemu" target="_blank" rel="noopener" class="text-link">View source on GitHub</a>
+          <div class="launch-command">
+            <code id="build-command">git clone https://github.com/jojin1709/uniemu.git &amp;&amp; cd uniemu &amp;&amp; cargo run -p launcher</code>
+            <button type="button" id="copy-command" aria-label="Copy build command">Copy</button>
           </div>
-          <p class="mono-meta" id="hero-release-meta">v0.1.0 · Windows 10/11 (64-bit)</p>
-        </div>
+        </details>
+      </div>
 
-        <div class="hero-shot-wrap">
-          <div class="hero-glow" aria-hidden="true"></div>
-          <figure class="win-frame shot-reveal">
-            <div class="win-bar" aria-hidden="true">
-              <img src="./assets/logo.svg" alt="" width="14" height="14">
-              <span>UniEmu</span>
-            </div>
-            <picture>
-              <source srcset="./assets/screens/home.webp" type="image/webp">
-              <img src="./assets/screens/home.png" alt="UniEmu home dashboard showing selected game tile, console badge, Play button, and bottom dock" width="1920" height="1080">
-            </picture>
-          </figure>
+      <div class="hero-visual">
+        <figure class="app-window">
+          <div class="win-bar" aria-hidden="true">
+            <img src="./assets/logo.svg" alt="" width="14" height="14" />
+            <span>UniEmu</span>
+          </div>
+          <picture>
+            <source srcset="./assets/screens/home.webp" type="image/webp" />
+            <img src="./assets/screens/home.png" alt="UniEmu home dashboard showing selected game tile, console badge, Play button, and bottom dock" width="1920" height="1080" />
+          </picture>
+        </figure>
+      </div>
+    </section>
+
+    <!-- Interactive Screen Switcher -->
+    <section class="wrap chapter" id="demo" aria-labelledby="demo-heading">
+      <div class="chapter-heading">
+        <div>
+          <h2 id="demo-heading">Inside the launcher</h2>
+          <p class="intro">Real captures of UniEmu running natively on Windows 11. No webview, no browser overhead.</p>
+        </div>
+        <div class="screen-tabs" role="tablist" aria-label="UniEmu screens">
+          <button type="button" class="screen-tab active" role="tab" aria-selected="true" data-screen="home">Home</button>
+          <button type="button" class="screen-tab" role="tab" aria-selected="false" data-screen="library">Library</button>
+          <button type="button" class="screen-tab" role="tab" aria-selected="false" data-screen="emulators">Emulators</button>
+          <button type="button" class="screen-tab" role="tab" aria-selected="false" data-screen="options">Options</button>
+          <button type="button" class="screen-tab" role="tab" aria-selected="false" data-screen="welcome">First Run</button>
+        </div>
+      </div>
+
+      <figure class="app-window demo-stage">
+        <div class="win-bar" aria-hidden="true">
+          <img src="./assets/logo.svg" alt="" width="14" height="14" />
+          <span id="demo-win-title">UniEmu — Home Dashboard</span>
+        </div>
+        <picture>
+          <source id="demo-webp" srcset="./assets/screens/home.webp" type="image/webp" />
+          <img id="demo-png" src="./assets/screens/home.png" alt="UniEmu Home Dashboard screenshot" width="1920" height="1080" />
+        </picture>
+      </figure>
+      <p class="photo-caption" id="demo-caption">
+        Controller-first dashboard with animated selected tile, blurred backdrop, real emulator status, and bottom dock.
+      </p>
+    </section>
+
+    <!-- Features -->
+    <section class="wrap chapter feature-guide" id="features" aria-labelledby="features-heading">
+      <h2 id="features-heading">Built for controllers and clean libraries</h2>
+
+      <div class="sync-feature">
+        <div>
+          <h3>Your library builds itself from local folders.</h3>
+          <p>
+            Point UniEmu at your ROM and package directories. It scans for <strong>.iso</strong>, <strong>.pkg</strong>, <strong>.xex</strong>, <strong>.elf</strong>, and <strong>.bin</strong> files on a background thread, detects the console, picks up local cover art, and stores playtime in SQLite.
+          </p>
+        </div>
+        <figure class="app-window">
+          <picture>
+            <source srcset="./assets/screens/library.webp" type="image/webp" />
+            <img src="./assets/screens/library.png" alt="UniEmu Library view with console filters, sorting, and search" width="1920" height="1080" loading="lazy" />
+          </picture>
+        </figure>
+      </div>
+
+      <div class="feature-list">
+        <section>
+          <h3>Gamepad-first navigation</h3>
+          <p>Live <code>gilrs</code> polling lets you move with D-pad or left stick, press A to launch, B to go back, and Start for options.</p>
+        </section>
+        <section>
+          <h3>Emulators in one place</h3>
+          <p>Set paths to shadPS4, Xenia, or custom runners once. Missing executables show a clear prompt instead of failing silently.</p>
+        </section>
+        <section>
+          <h3>Per-game launch options</h3>
+          <p>Add custom CLI arguments per title, toggle favorites, set compatibility ratings, or swap cover art in one overlay.</p>
+        </section>
+        <section>
+          <h3>Private and local-only</h3>
+          <p>No accounts, no sign-in, and zero network calls from the desktop app. Your data stays in <code>%LOCALAPPDATA%\UniEmu</code>.</p>
+        </section>
+        <section>
+          <h3>Pure Rust + Slint UI</h3>
+          <p>Compiled native binary with static CRT linking. Runs on a clean Windows 10 or 11 PC without Rust or Visual Studio installed.</p>
+        </section>
+        <section>
+          <h3>Ready for future cores</h3>
+          <p>Backed by the <code>EmulatorCore</code> trait in <code>emu-core</code>, so native PS5 or Xbox Series cores can plug in later.</p>
+        </section>
+      </div>
+    </section>
+
+    <!-- How it works + Metrics -->
+    <section class="wrap chapter" aria-labelledby="how-heading">
+      <div class="chapter-heading">
+        <h2 id="how-heading">How it works</h2>
+      </div>
+      <div class="metrics">
+        <div>
+          <strong>01</strong>
+          <span>Install <code>UniEmu-Setup.exe</code> or extract the portable zip.</span>
+        </div>
+        <div>
+          <strong>02</strong>
+          <span>Point UniEmu at your external emulators and game folders.</span>
+        </div>
+        <div>
+          <strong>03</strong>
+          <span>Select any game on the dashboard and press Play.</span>
         </div>
       </div>
     </section>
 
-    <!-- 3. Features (4 alternating rows) -->
-    <section class="section" id="features">
-      <div class="container">
-        <div class="feature-row">
-          <div class="feature-text">
-            <h2>Dashboard you can use with a gamepad</h2>
-            <p>
-              Plug in a controller and move across your games with the D-pad or left stick. Press A to start a game, B to back out, and Start for per-game options. Keyboard and mouse work too, with F11 for fullscreen.
-            </p>
-          </div>
-          <figure class="win-frame shot-reveal">
-            <div class="win-bar" aria-hidden="true">
-              <img src="./assets/logo.svg" alt="" width="14" height="14">
-              <span>UniEmu</span>
-            </div>
-            <picture>
-              <source srcset="./assets/screens/home.webp" type="image/webp">
-              <img src="./assets/screens/home.png" alt="UniEmu controller-driven home screen with game tiles and quick info cards" width="1920" height="1080" loading="lazy">
-            </picture>
-          </figure>
+    <!-- Consoles Table -->
+    <section class="wrap chapter" id="consoles" aria-labelledby="consoles-heading">
+      <div class="chapter-heading">
+        <div>
+          <h2 id="consoles-heading">Supported consoles</h2>
+          <p class="intro">UniEmu is a launcher. It doesn't include emulators, firmware, keys or games.</p>
         </div>
+      </div>
 
-        <div class="feature-row reverse">
-          <div class="feature-text">
-            <h2>A library that builds itself</h2>
-            <p>
-              Point UniEmu at your game folders and it scans for <span class="mono">.iso</span>, <span class="mono">.pkg</span>, <span class="mono">.xex</span>, <span class="mono">.elf</span> and <span class="mono">.bin</span> files in the background. It detects the console from folder names or file extensions, picks up local cover art, and tracks your playtime in SQLite.
-            </p>
-          </div>
-          <figure class="win-frame shot-reveal">
-            <div class="win-bar" aria-hidden="true">
-              <img src="./assets/logo.svg" alt="" width="14" height="14">
-              <span>UniEmu</span>
-            </div>
-            <picture>
-              <source srcset="./assets/screens/library.webp" type="image/webp">
-              <img src="./assets/screens/library.png" alt="UniEmu library screen with console filters, sorting, and search bar" width="1920" height="1080" loading="lazy">
-            </picture>
-          </figure>
-        </div>
-
-        <div class="feature-row">
-          <div class="feature-text">
-            <h2>Emulators in one place</h2>
-            <p>
-              Set the path to shadPS4, Xenia, or any custom executable once in the Emulators screen. Need extra flags for a specific game, or want to swap its cover or favorite status? Open Game Options right from the tile.
-            </p>
-          </div>
-          <figure class="win-frame shot-reveal">
-            <div class="win-bar" aria-hidden="true">
-              <img src="./assets/logo.svg" alt="" width="14" height="14">
-              <span>UniEmu</span>
-            </div>
-            <picture>
-              <source srcset="./assets/screens/emulators.webp" type="image/webp">
-              <img src="./assets/screens/emulators.png" alt="UniEmu emulators configuration screen showing executable paths and game folders" width="1920" height="1080" loading="lazy">
-            </picture>
-          </figure>
-        </div>
-
-        <div class="feature-row reverse">
-          <div class="feature-text">
-            <h2>Private and local</h2>
-            <p>
-              UniEmu has no accounts, no sign-in, and makes zero network requests from the desktop app. Your <span class="mono">settings.json</span> and <span class="mono">library.db</span> stay on your drive in <span class="mono">%LOCALAPPDATA%\UniEmu</span>, and uninstalling leaves your data intact.
-            </p>
-          </div>
-          <figure class="win-frame shot-reveal">
-            <div class="win-bar" aria-hidden="true">
-              <img src="./assets/logo.svg" alt="" width="14" height="14">
-              <span>UniEmu</span>
-            </div>
-            <picture>
-              <source srcset="./assets/screens/options.webp" type="image/webp">
-              <img src="./assets/screens/options.png" alt="UniEmu game options modal for favorites, launch arguments, and cover art" width="1920" height="1080" loading="lazy">
-            </picture>
-          </figure>
-        </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Console</th>
+              <th>Emulator</th>
+              <th>Status</th>
+              <th>Notes</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>PS4</strong></td>
+              <td><code>shadPS4</code></td>
+              <td>Works for many games</td>
+              <td>Most mature option.</td>
+            </tr>
+            <tr>
+              <td><strong>PS5</strong></td>
+              <td><code>SharpEmu, KytyPS5</code></td>
+              <td>Experimental</td>
+              <td>Only a small number of games run; expect crashes and missing features.</td>
+            </tr>
+            <tr>
+              <td><strong>Xbox 360</strong></td>
+              <td><code>Xenia / Xenia Canary</code></td>
+              <td>Works for many games</td>
+              <td>Supports <code>.xex</code> and <code>.iso</code> backups.</td>
+            </tr>
+            <tr>
+              <td><strong>Xbox One</strong></td>
+              <td><code>None usable yet</code></td>
+              <td>Waiting</td>
+              <td>UniEmu can launch any custom emulator you configure, so support arrives when an emulator does.</td>
+            </tr>
+            <tr>
+              <td><strong>Xbox Series X|S</strong></td>
+              <td><code>None usable yet</code></td>
+              <td>Waiting</td>
+              <td>UniEmu can launch any custom emulator you configure, so support arrives when an emulator does.</td>
+            </tr>
+          </tbody>
+        </table>
       </div>
     </section>
 
-    <!-- 4. How it works (3 steps, big mono numerals, no card boxes) -->
-    <section class="section">
-      <div class="container">
-        <h2>How it works</h2>
-        <ol class="steps-row">
-          <li>
-            <span class="step-num">01</span>
-            <h3>Install UniEmu</h3>
-            <p>Run <span class="mono">UniEmu-Setup.exe</span> or extract the portable zip. No Rust or Visual Studio runtime required.</p>
-          </li>
-          <li>
-            <span class="step-num">02</span>
-            <h3>Point it at your emulators and game folders</h3>
-            <p>Pick your external emulator executables and add the folders where you keep your backups.</p>
-          </li>
-          <li>
-            <span class="step-num">03</span>
-            <h3>Press Play</h3>
-            <p>Select any game on the dashboard and UniEmu launches it with the right emulator and arguments.</p>
-          </li>
-        </ol>
+    <!-- Release Assets -->
+    <section class="wrap chapter" id="releases" aria-labelledby="release-heading">
+      <div class="chapter-heading">
+        <div>
+          <h2 id="release-heading">Download release</h2>
+          <p class="intro" id="release-detail">Checking latest GitHub release…</p>
+        </div>
+        <a href="https://github.com/jojin1709/uniemu/releases" target="_blank" rel="noopener">All releases &amp; changelog →</a>
       </div>
+      <ul class="asset-list" id="asset-list" hidden></ul>
     </section>
 
-    <!-- 5. Consoles Table -->
-    <section class="section" id="consoles">
-      <div class="container">
-        <h2>Consoles</h2>
-        <p class="section-sub">UniEmu is a launcher. It doesn't include emulators, firmware, keys or games.</p>
-
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>Console</th>
-                <th>Emulator</th>
-                <th>Status</th>
-                <th>Notes</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td><strong>PS4</strong></td>
-                <td class="mono">shadPS4</td>
-                <td>Works for many games</td>
-                <td>Most mature option.</td>
-              </tr>
-              <tr>
-                <td><strong>PS5</strong></td>
-                <td class="mono">SharpEmu, KytyPS5</td>
-                <td>Experimental</td>
-                <td>Only a small number of games run; expect crashes and missing features.</td>
-              </tr>
-              <tr>
-                <td><strong>Xbox 360</strong></td>
-                <td class="mono">Xenia / Xenia Canary</td>
-                <td>Works for many games</td>
-                <td>Supports <span class="mono">.xex</span> and <span class="mono">.iso</span> images.</td>
-              </tr>
-              <tr>
-                <td><strong>Xbox One</strong></td>
-                <td class="mono">None usable yet</td>
-                <td>Waiting</td>
-                <td>UniEmu can launch any custom emulator you configure, so support arrives when an emulator does.</td>
-              </tr>
-              <tr>
-                <td><strong>Xbox Series X|S</strong></td>
-                <td class="mono">None usable yet</td>
-                <td>Waiting</td>
-                <td>UniEmu can launch any custom emulator you configure, so support arrives when an emulator does.</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
+    <!-- FAQ -->
+    <section class="wrap chapter setup" id="faq" aria-labelledby="faq-heading">
+      <div>
+        <h2 id="faq-heading">Questions</h2>
+        <p class="intro">Everything you need to know before installing.</p>
       </div>
-    </section>
 
-    <!-- 6. Download -->
-    <section class="section" id="download">
-      <div class="container">
-        <div class="download-block">
-          <h2>Download UniEmu</h2>
-          <p class="mono-meta" id="release-status">Checking GitHub Releases…</p>
-
-          <ul class="asset-list" id="asset-list" hidden></ul>
-
-          <div class="download-actions">
-            <a href="https://github.com/jojin1709/uniemu/releases/latest" target="_blank" rel="noopener" class="btn-primary" id="btn-setup">Download installer (.exe)</a>
-            <a href="https://github.com/jojin1709/uniemu/releases/latest" target="_blank" rel="noopener" class="btn-secondary" id="btn-portable">Portable .zip</a>
-            <a href="https://github.com/jojin1709/uniemu/releases" target="_blank" rel="noopener" class="text-link">All releases and changelog</a>
-          </div>
-
-          <p class="req-line">Requirements: Windows 10 or 11, 64-bit (plus a Vulkan-capable GPU for external emulators).</p>
-
-          <div class="info-box">
-            <strong>SmartScreen note:</strong> Windows may warn about new unsigned apps. Click <em>More info</em>, then <em>Run anyway</em>.
-          </div>
-
-          <div class="code-block">
-            <div class="code-top">
-              <span class="mono">Build from source</span>
-              <button type="button" class="copy-btn" id="copy-btn">Copy</button>
-            </div>
-            <pre><code id="build-cmds">git clone https://github.com/jojin1709/uniemu.git
-cd uniemu
-cargo run -p launcher</code></pre>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- 7. FAQ -->
-    <section class="section" id="faq">
-      <div class="container">
-        <h2>FAQ</h2>
-        <div class="faq-list">
-          <div class="faq-item">
-            <button class="faq-q" type="button" aria-expanded="false">
-              <span>Does it include games or emulators?</span>
-              <span class="faq-plus" aria-hidden="true">+</span>
-            </button>
-            <div class="faq-a" hidden>
-              <p>No. UniEmu is strictly a launcher. You configure paths to emulators you install yourself and point it at your own game backups.</p>
-            </div>
-          </div>
-
-          <div class="faq-item">
-            <button class="faq-q" type="button" aria-expanded="false">
-              <span>Will every PS5 game work?</span>
-              <span class="faq-plus" aria-hidden="true">+</span>
-            </button>
-            <div class="faq-a" hidden>
-              <p>No. Compatibility depends completely on the emulator you configure. PS5 emulation is experimental and only a small number of games run today.</p>
-            </div>
-          </div>
-
-          <div class="faq-item">
-            <button class="faq-q" type="button" aria-expanded="false">
-              <span>Do I need a VM?</span>
-              <span class="faq-plus" aria-hidden="true">+</span>
-            </button>
-            <div class="faq-a" hidden>
-              <p>No. UniEmu runs natively on Windows 10 and 11 (64-bit) as a compiled Rust application.</p>
-            </div>
-          </div>
-
-          <div class="faq-item">
-            <button class="faq-q" type="button" aria-expanded="false">
-              <span>Where is my data stored?</span>
-              <span class="faq-plus" aria-hidden="true">+</span>
-            </button>
-            <div class="faq-a" hidden>
-              <p>Settings and your SQLite game database are stored locally in <span class="mono">%LOCALAPPDATA%\UniEmu</span> (<span class="mono">settings.json</span> and <span class="mono">library.db</span>).</p>
-            </div>
-          </div>
-
-          <div class="faq-item">
-            <button class="faq-q" type="button" aria-expanded="false">
-              <span>Is it legal?</span>
-              <span class="faq-plus" aria-hidden="true">+</span>
-            </button>
-            <div class="faq-a" hidden>
-              <p>Yes, a launcher is legal software. You are responsible for using only emulators, firmware, and game backups that you legally own.</p>
-            </div>
-          </div>
-
-          <div class="faq-item">
-            <button class="faq-q" type="button" aria-expanded="false">
-              <span>Why is it not open source?</span>
-              <span class="faq-plus" aria-hidden="true">+</span>
-            </button>
-            <div class="faq-a" hidden>
-              <p>The source code is readable in the repository for reference and security review, but all rights are reserved under the UniEmu Source-Available License v1.0—you may use official builds, but you may not copy, redistribute, or sell the code or binaries.</p>
-            </div>
-          </div>
-        </div>
+      <div class="help">
+        <details>
+          <summary>Does it include games or emulators?</summary>
+          <p>No. UniEmu is strictly a launcher. You configure paths to emulators you install yourself and point it at your own legally obtained game backups.</p>
+        </details>
+        <details>
+          <summary>Will every PS5 game work?</summary>
+          <p>No. Compatibility depends entirely on the emulator you configure. PS5 emulation is experimental and only a small number of games run today.</p>
+        </details>
+        <details>
+          <summary>Do I need a VM?</summary>
+          <p>No. UniEmu runs natively on Windows 10 and 11 (64-bit) as a compiled Rust application.</p>
+        </details>
+        <details>
+          <summary>Where is my data stored?</summary>
+          <p>Your <code>settings.json</code> and <code>library.db</code> are stored locally in <code>%LOCALAPPDATA%\UniEmu</code>. Uninstalling UniEmu does not delete your library.</p>
+        </details>
+        <details>
+          <summary>Is it legal?</summary>
+          <p>The launcher itself is legal software. You are responsible for using only emulators, firmware, and game backups that you legally own.</p>
+        </details>
+        <details>
+          <summary>Why is it not open source?</summary>
+          <p>The source is readable on GitHub for reference and security review, but all rights are reserved under the UniEmu Source-Available License v1.0—you may use official builds, but you may not copy, redistribute, or sell the code or binaries.</p>
+        </details>
       </div>
     </section>
   </main>
 
-  <!-- 8. Footer -->
-  <footer class="site-footer">
-    <div class="container">
-      <div class="footer-top">
-        <div>
-          <p class="footer-owner">Developed by <strong>JOJIN JOHN</strong> · UniEmu Source-Available License</p>
-          <p class="footer-legal">UniEmu is an independent project and is not affiliated with or endorsed by Sony Interactive Entertainment or Microsoft Corporation.</p>
-        </div>
-
-        <div class="footer-links">
-          <a href="https://github.com/jojin1709/uniemu/blob/main/PRIVACY.md" target="_blank" rel="noopener">Privacy</a>
-          <a href="https://github.com/jojin1709/uniemu/blob/main/SECURITY.md" target="_blank" rel="noopener">Security</a>
-          <a href="https://github.com/jojin1709/uniemu/blob/main/CODE_OF_CONDUCT.md" target="_blank" rel="noopener">Code of Conduct</a>
-          <a href="https://github.com/jojin1709/uniemu/blob/main/CHANGELOG.md" target="_blank" rel="noopener">Changelog</a>
-          <a href="https://github.com/jojin1709/uniemu" target="_blank" rel="noopener">GitHub</a>
-          <a href="https://slint.dev" target="_blank" rel="noopener" class="slint-badge">Made with Slint</a>
-        </div>
-      </div>
+  <footer class="wrap">
+    <div>
+      <strong>UniEmu</strong> · Developed by <strong>JOJIN JOHN</strong> · UniEmu Source-Available License
+      <p class="legal-note">Independent project, not affiliated with Sony Interactive Entertainment or Microsoft Corporation.</p>
     </div>
+    <nav aria-label="Footer">
+      <a href="https://github.com/jojin1709/uniemu/blob/main/PRIVACY.md" target="_blank" rel="noopener">Privacy</a>
+      <a href="https://github.com/jojin1709/uniemu/blob/main/SECURITY.md" target="_blank" rel="noopener">Security</a>
+      <a href="https://github.com/jojin1709/uniemu/blob/main/CODE_OF_CONDUCT.md" target="_blank" rel="noopener">Code of Conduct</a>
+      <a href="https://github.com/jojin1709/uniemu/blob/main/CHANGELOG.md" target="_blank" rel="noopener">Changelog</a>
+      <a href="https://github.com/jojin1709/uniemu" target="_blank" rel="noopener">GitHub</a>
+      <a href="https://slint.dev" target="_blank" rel="noopener" class="slint-pill">Made with Slint</a>
+    </nav>
   </footer>
 
   <script src="./js/main.js" defer></script>
