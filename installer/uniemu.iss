@@ -42,3 +42,25 @@ Name: "{autodesktop}\UniEmu"; Filename: "{app}\UniEmu.exe"; Tasks: desktopicon
 
 [Run]
 Filename: "{app}\UniEmu.exe"; Description: "Launch UniEmu"; Flags: nowait postinstall skipifsilent
+
+[Code]
+procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
+var
+  DataDir: string;
+begin
+  if CurUninstallStep = usPostUninstall then
+  begin
+    DataDir := ExpandConstant('{localappdata}\UniEmu');
+    if DirExists(DataDir) then
+    begin
+      if MsgBox(
+        'Do you also want to delete all UniEmu app data, downloaded emulators, cached cover art, and settings (' + DataDir + ')?' + #13#10#13#10 + 'Your personal game/ROM folders will NOT be deleted.',
+        mbConfirmation,
+        MB_YESNO or MB_DEFBUTTON2
+      ) = IDYES then
+      begin
+        DelTree(DataDir, True, True, True);
+      end;
+    end;
+  end;
+end;

@@ -9,6 +9,8 @@ export component AboutScreen inherits Rectangle {
     in property <string> diag-gpu: "Detecting...";
     in property <bool> diag-vulkan: true;
 
+    callback open-data-folder();
+    callback reset-app-data();
     callback back();
 
     width: 100%;
@@ -132,6 +134,81 @@ export component AboutScreen inherits Rectangle {
                                 font-size: 11px;
                                 font-weight: 600;
                                 color: diag-vulkan ? #4ade80 : #fbbf24;
+                                horizontal-alignment: center;
+                                vertical-alignment: center;
+                            }
+                        }
+                    }
+                }
+            }
+
+            Rectangle {
+                border-radius: Theme.radius-tile;
+                background: Theme.glass-bg;
+                border-width: 1px;
+                border-color: Theme.glass-border;
+
+                VerticalLayout {
+                    padding: 24px;
+                    spacing: 12px;
+
+                    Text {
+                        text: "App Data & Maintenance";
+                        font-size: 17px;
+                        font-weight: 600;
+                        color: Theme.text-primary;
+                    }
+                    Text {
+                        text: "Manage UniEmu settings, cached cover art, library index, and downloaded emulators. Your personal game/ROM folders are never deleted.";
+                        font-size: 13px;
+                        color: Theme.text-secondary;
+                        wrap: word-wrap;
+                    }
+
+                    HorizontalLayout {
+                        padding-top: 4px;
+                        spacing: 12px;
+                        alignment: start;
+
+                        Rectangle {
+                            width: 168px;
+                            height: 38px;
+                            border-radius: 19px;
+                            background: open-dir-ta.has-hover ? Theme.glass-bg-hover : #ffffff14;
+                            border-width: 1px;
+                            border-color: Theme.glass-border;
+
+                            open-dir-ta := TouchArea {
+                                mouse-cursor: pointer;
+                                clicked => { root.open-data-folder(); }
+                            }
+                            Text {
+                                text: "Open Data Folder";
+                                font-size: 13px;
+                                font-weight: 600;
+                                color: Theme.text-primary;
+                                horizontal-alignment: center;
+                                vertical-alignment: center;
+                            }
+                        }
+
+                        Rectangle {
+                            width: 210px;
+                            height: 38px;
+                            border-radius: 19px;
+                            background: reset-ta.has-hover ? #ff555533 : #ff55551a;
+                            border-width: 1px;
+                            border-color: #ff7b7b66;
+
+                            reset-ta := TouchArea {
+                                mouse-cursor: pointer;
+                                clicked => { root.reset-app-data(); }
+                            }
+                            Text {
+                                text: "Reset App Data (Keep Games)";
+                                font-size: 13px;
+                                font-weight: 600;
+                                color: #ff9494;
                                 horizontal-alignment: center;
                                 vertical-alignment: center;
                             }

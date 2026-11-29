@@ -823,6 +823,47 @@ fn main() -> Result<(), slint::PlatformError> {
     }
     {
         let weak = window.as_weak();
+        window.on_open_data_folder(move || {
+            let data_dir = default_data_dir();
+            let _ = std::fs::create_dir_all(&data_dir);
+            #[cfg(target_os = "windows")]
+            let res = std::process::Command::new("explorer").arg(&data_dir).spawn();
+            #[cfg(target_os = "macos")]
+            let res = std::process::Command::new("open").arg(&data_dir).spawn();
+            #[cfg(all(unix, not(target_os = "macos")))]
+            let res = std::process::Command::new("xdg-open").arg(&data_dir).spawn();
+
+            match res {
+                Ok(_) => show_timed_toast(weak.clone(), "Opened app data folder".to_string()),
+                Err(_) => show_timed_toast(weak.clone(), "Could not open app data folder".to_string()),
+            }
+        });
+    }
+    {
+        let weak = window.as_weak();
+        let state_arc = state.clone();
+        window.on_reset_app_data(move || {
+            let data_dir = default_data_dir();
+            let _ = std::fs::remove_dir_all(&data_dir);
+            let _ = std::fs::create_dir_all(&data_dir);
+
+            let Ok(mut st) = state_arc.lock() else { return };
+            st.settings = AppSettings::default();
+            st.games.clear();
+            st.showing_demo = false;
+            let _ = st.settings.save(&st.settings_path);
+            let _ = LibraryDb::open(&st.db_path);
+            if let Some(win) = weak.upgrade() {
+                sync_ui_from_state(&win, &st);
+            }
+            show_timed_toast(
+                weak.clone(),
+                "App data reset (your game folders were kept)".to_string(),
+            );
+        });
+    }
+    {
+        let weak = window.as_weak();
         let state_arc = state.clone();
         window.on_clear_all_games(move || {
             let Ok(mut st) = state_arc.lock() else { return };

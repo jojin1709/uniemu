@@ -117,6 +117,8 @@ export component MainWindow inherits Window {
     callback remove-game-folder(string);
     callback rescan-folders();
     callback clear-all-games();
+    callback open-data-folder();
+    callback reset-app-data();
 
     // Library filter callback
     callback library-filter-changed(string, string, string);
@@ -393,6 +395,8 @@ export component MainWindow inherits Window {
                     diag-ram-ok: root.diag-ram-ok;
                     diag-gpu: root.diag-gpu;
                     diag-vulkan: root.diag-vulkan;
+                    open-data-folder => { root.open-data-folder(); }
+                    reset-app-data => { root.reset-app-data(); }
                     back => { root.active-screen = ActiveScreen.home; }
                 }
 
