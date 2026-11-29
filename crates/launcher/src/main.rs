@@ -323,6 +323,7 @@ fn spawn_library_scan(
     thread::spawn(move || {
         let scanned = library::scan_folders(&folders);
         let db_games = LibraryDb::open(&db_path).and_then(|db| {
+            let _ = db.prune_invalid_entries();
             if !scanned.is_empty() {
                 let _ = db.upsert_scanned_games(&scanned);
             }

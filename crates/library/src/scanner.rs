@@ -15,6 +15,31 @@ fn should_skip_dir(dir: &Path) -> bool {
         .is_some_and(|name| IGNORED_DIRS.iter().any(|ignored| name.eq_ignore_ascii_case(ignored)))
 }
 
+/// Returns `true` if a previously stored `rom_path` is still valid under current
+/// scanner rules (not inside an ignored dev/system folder and not a standalone `.bin`).
+pub fn is_valid_library_path(path: &Path) -> bool {
+    for ancestor in path.ancestors() {
+        if should_skip_dir(ancestor) {
+            return false;
+        }
+    }
+    let is_eboot = path
+        .file_name()
+        .and_then(|n| n.to_str())
+        .is_some_and(|n| n.eq_ignore_ascii_case("eboot.bin"));
+    if is_eboot {
+        return true;
+    }
+    let is_bin = path
+        .extension()
+        .and_then(|e| e.to_str())
+        .is_some_and(|e| e.eq_ignore_ascii_case("bin"));
+    if is_bin {
+        return has_matching_cue(path);
+    }
+    true
+}
+
 /// A game discovered by scanning a folder on disk.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ScannedGame {

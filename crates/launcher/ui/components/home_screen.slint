@@ -96,12 +96,14 @@ export component HomeScreen inherits Rectangle {
                             alignment: center;
                             spacing: is-selected ? 10px : 6px;
 
-                            Image {
-                                source: @image-url("../icons/controller.svg");
-                                width: is-selected ? 38px : 24px;
-                                height: is-selected ? 38px : 24px;
-                                colorize: #ffffffcc;
-                                horizontal-alignment: center;
+                            HorizontalLayout {
+                                alignment: center;
+                                Image {
+                                    source: @image-url("../icons/controller.svg");
+                                    width: is-selected ? 38px : 24px;
+                                    height: is-selected ? 38px : 24px;
+                                    colorize: #ffffffcc;
+                                }
                             }
 
                             Rectangle {

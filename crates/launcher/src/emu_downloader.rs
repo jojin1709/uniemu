@@ -132,9 +132,17 @@ fn find_main_exe(dir: &std::path::Path, emu_id: &str) -> Option<PathBuf> {
             .and_then(|n| n.to_str())
             .unwrap_or("")
             .to_ascii_lowercase();
-        let matches_id = name.contains(emu_id);
-        let is_unins = name.contains("unins") || name.contains("crash");
-        (is_unins, !matches_id, p.components().count())
+        let is_preferred = match emu_id {
+            "kyty" => name == "launcher.exe" || name.contains("kyty"),
+            "shadps4" => name.contains("shadps4"),
+            "xenia" => name.contains("xenia"),
+            _ => name.contains(emu_id),
+        };
+        let is_helper = name.contains("unins")
+            || name.contains("crash")
+            || name.contains("fc_script")
+            || name.contains("redist");
+        (is_helper, !is_preferred, p.components().count())
     });
     exes.into_iter().next()
 }

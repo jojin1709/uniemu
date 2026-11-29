@@ -321,6 +321,23 @@ impl LibraryDb {
         self.conn.execute("DELETE FROM games", [])?;
         Ok(())
     }
+
+    /// Prunes stale entries that violate current scanner rules (e.g. `target/.../dep-graph.bin`).
+    pub fn prune_invalid_entries(&self) -> Result<usize, LibraryError> {
+        let mut stmt = self.conn.prepare("SELECT id, rom_path FROM games")?;
+        let rows: Vec<(String, String)> = stmt
+            .query_map([], |row| Ok((row.get(0)?, row.get(1)?)))?
+            .filter_map(Result::ok)
+            .collect();
+
+        let mut removed = 0usize;
+        for (id, rom_path) in rows {
+            if !crate::scanner::is_valid_library_path(Path::new(&rom_path)) {
+                removed += self.conn.execute("DELETE FROM games WHERE id = ?1", params![id])?;
+            }
+        }
+        Ok(removed)
+    }
 }
 
 #[cfg(test)]
