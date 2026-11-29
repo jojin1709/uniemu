@@ -1,4 +1,13 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
-  <rect width="64" height="64" rx="16" fill="#5aa2ff"/>
-  <path d="M21 18v16c0 6.627 4.925 11.5 11 11.5s11-4.873 11-11.5V18h-6.5v15.8c0 3.038-1.925 5.2-4.5 5.2s-4.5-2.162-4.5-5.2V18H21z" fill="#ffffff"/>
+  <defs>
+    <linearGradient id="uniemu-bg" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#214fc4"/>
+      <stop offset="100%" stop-color="#0c142a"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="15" fill="url(#uniemu-bg)"/>
+  <rect x="11" y="19" width="42" height="26" rx="12" stroke="#ffffff" stroke-width="3.6"/>
+  <path d="M22 27v10M17 32h10" stroke="#a8d2ff" stroke-width="3" stroke-linecap="round"/>
+  <circle cx="40.2" cy="29.2" r="2.3" fill="#5aa2ff"/>
+  <circle cx="44.8" cy="34.8" r="2.3" fill="#ffffff"/>
 </svg>
