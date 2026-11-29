@@ -1,7 +1,7 @@
 // Copyright (c) 2026 JOJIN JOHN. All rights reserved. See LICENSE.
 //! JSON-persisted application settings for emulators, game folders, and controller options.
 
-use emu_core::{Console, ExternalCore, Registry};
+use emu_core::{Console, ExternalCore, LaunchConfig, Registry};
 use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -71,36 +71,7 @@ pub struct AppSettings {
 impl Default for AppSettings {
     fn default() -> Self {
         Self {
-            emulators: vec![
-                EmulatorConfig {
-                    id: "shadps4".to_string(),
-                    name: "shadPS4".to_string(),
-                    consoles: vec![Console::Ps4, Console::Ps5],
-                    executable: None,
-                    default_args: vec!["{game}".to_string()],
-                },
-                EmulatorConfig {
-                    id: "xenia".to_string(),
-                    name: "Xenia Canary".to_string(),
-                    consoles: vec![Console::Xbox360],
-                    executable: None,
-                    default_args: vec!["--fullscreen".to_string(), "{game}".to_string()],
-                },
-                EmulatorConfig {
-                    id: "xboxone-ext".to_string(),
-                    name: "Xbox One Runner".to_string(),
-                    consoles: vec![Console::XboxOne],
-                    executable: None,
-                    default_args: vec!["{game}".to_string()],
-                },
-                EmulatorConfig {
-                    id: "xboxseries-ext".to_string(),
-                    name: "Xbox Series Runner".to_string(),
-                    consoles: vec![Console::XboxSeries],
-                    executable: None,
-                    default_args: vec!["{game}".to_string()],
-                },
-            ],
+            emulators: default_emulators(),
             game_folders: Vec::new(),
             controller: ControllerSettings::default(),
             fullscreen_on_launch: false,
@@ -109,14 +80,61 @@ impl Default for AppSettings {
     }
 }
 
+/// Built-in emulator presets for shadPS4, KytyPS5, Xenia Canary, and custom runners.
+pub fn default_emulators() -> Vec<EmulatorConfig> {
+    vec![
+        EmulatorConfig {
+            id: "shadps4".to_string(),
+            name: "shadPS4".to_string(),
+            consoles: vec![Console::Ps4, Console::Ps5],
+            executable: None,
+            default_args: vec!["--fullscreen".to_string(), "{game}".to_string()],
+        },
+        EmulatorConfig {
+            id: "kyty".to_string(),
+            name: "KytyPS5".to_string(),
+            consoles: vec![Console::Ps5, Console::Ps4],
+            executable: None,
+            default_args: vec!["{game}".to_string()],
+        },
+        EmulatorConfig {
+            id: "xenia".to_string(),
+            name: "Xenia Canary".to_string(),
+            consoles: vec![Console::Xbox360],
+            executable: None,
+            default_args: vec!["--fullscreen".to_string(), "{game}".to_string()],
+        },
+        EmulatorConfig {
+            id: "xboxone-ext".to_string(),
+            name: "Xbox One Runner".to_string(),
+            consoles: vec![Console::XboxOne],
+            executable: None,
+            default_args: vec!["{game}".to_string()],
+        },
+        EmulatorConfig {
+            id: "xboxseries-ext".to_string(),
+            name: "Xbox Series Runner".to_string(),
+            consoles: vec![Console::XboxSeries],
+            executable: None,
+            default_args: vec!["{game}".to_string()],
+        },
+    ]
+}
+
 impl AppSettings {
     /// Loads settings from `path`, returning defaults if the file does not exist yet.
+    /// Automatically appends any newly added built-in emulator presets (e.g. KytyPS5).
     pub fn load_or_default(path: &Path) -> Result<Self, SettingsError> {
         if !path.exists() {
             return Ok(Self::default());
         }
         let raw = std::fs::read_to_string(path)?;
-        let parsed: Self = serde_json::from_str(&raw)?;
+        let mut parsed: Self = serde_json::from_str(&raw)?;
+        for preset in default_emulators() {
+            if !parsed.emulators.iter().any(|e| e.id == preset.id) {
+                parsed.emulators.push(preset);
+            }
+        }
         Ok(parsed)
     }
 
@@ -136,6 +154,32 @@ impl AppSettings {
     pub fn set_emulator_path(&mut self, emulator_id: &str, exe: Option<PathBuf>) -> bool {
         if let Some(emu) = self.emulators.iter_mut().find(|e| e.id == emulator_id) {
             emu.executable = exe;
+            return true;
+        }
+        false
+    }
+
+    /// Updates the default CLI arguments for an emulator by ID.
+    pub fn set_emulator_args(&mut self, emulator_id: &str, raw_args: &str) -> bool {
+        if let Some(emu) = self.emulators.iter_mut().find(|e| e.id == emulator_id) {
+            let parsed = LaunchConfig::from_args_str(Some(raw_args)).extra_args;
+            emu.default_args = if parsed.is_empty() {
+                vec!["{game}".to_string()]
+            } else {
+                parsed
+            };
+            return true;
+        }
+        false
+    }
+
+    /// Resets an emulator's `default_args` back to its built-in preset.
+    pub fn apply_emulator_preset(&mut self, emulator_id: &str) -> bool {
+        let Some(preset) = default_emulators().into_iter().find(|p| p.id == emulator_id) else {
+            return false;
+        };
+        if let Some(emu) = self.emulators.iter_mut().find(|e| e.id == emulator_id) {
+            emu.default_args = preset.default_args;
             return true;
         }
         false

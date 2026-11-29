@@ -2594,6 +2594,7 @@ dependencies = [
  "emu-core",
  "rusqlite",
  "serde",
+ "serde_json",
  "tempfile",
  "thiserror 2.0.21",
 ]

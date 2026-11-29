@@ -62,20 +62,26 @@ impl LibraryDb {
         let mut inserted = 0usize;
         let mut stmt = self.conn.prepare(
             "
-            INSERT INTO games (id, title, console, rom_path)
-            VALUES (?1, ?2, ?3, ?4)
+            INSERT INTO games (id, title, console, rom_path, cover_path)
+            VALUES (?1, ?2, ?3, ?4, ?5)
             ON CONFLICT(rom_path) DO UPDATE SET
                 title = excluded.title,
-                console = excluded.console
+                console = excluded.console,
+                cover_path = COALESCE(games.cover_path, excluded.cover_path)
             ",
         )?;
 
         for game in scanned {
+            let cover_str = game
+                .cover_path
+                .as_ref()
+                .map(|p| p.to_string_lossy().into_owned());
             let rows = stmt.execute(params![
                 game.id,
                 game.title,
                 game.console.short_id(),
                 game.rom_path.to_string_lossy().as_ref(),
+                cover_str,
             ])?;
             inserted += rows;
         }
@@ -299,6 +305,7 @@ mod tests {
             title: "Eclipse Realms".into(),
             console: Console::Ps5,
             rom_path: PathBuf::from("C:/Games/PS5/Eclipse.pkg"),
+            cover_path: None,
         }];
 
         db.upsert_scanned_games(&scanned).expect("upsert");

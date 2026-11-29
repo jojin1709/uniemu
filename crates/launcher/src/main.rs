@@ -1,259 +1,155 @@
-// Copyright (c) 2026 JOJIN JOHN. All rights reserved. See LICENSE.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod artwork;
-mod demo;
 mod gamepad;
 
 use chrono::{Local, Utc};
 use emu_core::{CoreError, Game, LaunchConfig};
-use library::{scan_folders, LibraryDb};
+use library::LibraryDb;
 use settings::{default_data_dir, AppSettings};
-use slint::{Image, Model, ModelRc, SharedString, Timer, TimerMode, VecModel};
-use std::cell::RefCell;
-use std::collections::HashMap;
+use slint::{Model, ModelRc, SharedString, Timer, TimerMode, VecModel};
 use std::path::PathBuf;
 use std::rc::Rc;
-use std::sync::{
-    atomic::{AtomicBool, Ordering},
-    Arc, Mutex,
-};
+use std::sync::atomic::AtomicBool;
+use std::sync::{Arc, Mutex};
+use std::thread;
 use std::time::{Duration, Instant};
 
 slint::include_modules!();
 
-thread_local! {
-    static ARTWORK_CACHE: RefCell<HashMap<String, (Image, Image)>> = RefCell::new(HashMap::new());
+struct DemoSpec {
+    id: &'static str,
+    title: &'static str,
+    console: emu_core::Console,
+    last_played_secs_ago: Option<i64>,
+    playtime_secs: u64,
+    update: &'static str,
+    achievements_pct: u8,
+    favorite: bool,
 }
+
+const DEMO_SPECS: &[DemoSpec] = &[
+    DemoSpec {
+        id: "demo-eclipse-realms",
+        title: "Eclipse Realms",
+        console: emu_core::Console::Ps5,
+        last_played_secs_ago: Some(2 * 3600),
+        playtime_secs: 14 * 3600,
+        update: "v1.2.0",
+        achievements_pct: 42,
+        favorite: true,
+    },
+    DemoSpec {
+        id: "demo-elder-canopy",
+        title: "Elder Canopy",
+        console: emu_core::Console::Ps4,
+        last_played_secs_ago: Some(26 * 3600),
+        playtime_secs: 28 * 3600,
+        update: "v1.0.8",
+        achievements_pct: 67,
+        favorite: false,
+    },
+    DemoSpec {
+        id: "demo-aether-wing",
+        title: "Aether Wing",
+        console: emu_core::Console::XboxSeries,
+        last_played_secs_ago: Some(3 * 86400),
+        playtime_secs: 9 * 3600,
+        update: "v2.1.0",
+        achievements_pct: 31,
+        favorite: false,
+    },
+    DemoSpec {
+        id: "demo-crimson-blade",
+        title: "Crimson Blade",
+        console: emu_core::Console::Ps4,
+        last_played_secs_ago: Some(5 * 86400),
+        playtime_secs: 41 * 3600,
+        update: "v1.4.2",
+        achievements_pct: 88,
+        favorite: true,
+    },
+    DemoSpec {
+        id: "demo-verdant-sanctum",
+        title: "Verdant Sanctum",
+        console: emu_core::Console::XboxOne,
+        last_played_secs_ago: Some(7 * 86400),
+        playtime_secs: 6 * 3600,
+        update: "v1.0.3",
+        achievements_pct: 19,
+        favorite: false,
+    },
+    DemoSpec {
+        id: "demo-solaris-spire",
+        title: "Solaris Spire",
+        console: emu_core::Console::Ps5,
+        last_played_secs_ago: Some(14 * 86400),
+        playtime_secs: 17 * 3600,
+        update: "v1.1.5",
+        achievements_pct: 54,
+        favorite: false,
+    },
+    DemoSpec {
+        id: "demo-frostpeak-odyssey",
+        title: "Frostpeak Odyssey",
+        console: emu_core::Console::Xbox360,
+        last_played_secs_ago: Some(21 * 86400),
+        playtime_secs: 22 * 3600,
+        update: "v1.0.0",
+        achievements_pct: 75,
+        favorite: false,
+    },
+    DemoSpec {
+        id: "demo-astral-citadel",
+        title: "Astral Citadel",
+        console: emu_core::Console::Xbox360,
+        last_played_secs_ago: None,
+        playtime_secs: 0,
+        update: "v1.0.1",
+        achievements_pct: 0,
+        favorite: false,
+    },
+];
 
 struct AppState {
-    data_dir: PathBuf,
-    settings_path: PathBuf,
     settings: AppSettings,
-    db: LibraryDb,
-    using_demo: bool,
+    settings_path: PathBuf,
+    db_path: PathBuf,
     games: Vec<Game>,
-    notifications: Vec<(String, String, String)>,
-    filter_console: String,
-    sort_by: String,
-    search_query: String,
+    showing_demo: bool,
 }
 
-impl AppState {
-    fn reload_games(&mut self) {
-        let demo_enabled = std::env::var("UNIEMU_DEMO").as_deref() == Ok("1");
-        match self.db.list_games() {
-            Ok(real) if !real.is_empty() => {
-                self.using_demo = false;
-                self.games = real;
-            }
-            _ if demo_enabled => {
-                self.using_demo = true;
-                self.games = demo::demo_games();
-            }
-            _ => {
-                self.using_demo = false;
-                self.games = Vec::new();
-            }
-        }
-    }
-
-    fn push_notification(&mut self, title: impl Into<String>, detail: impl Into<String>) {
-        let time = Local::now().format("%-I:%M %p").to_string();
-        self.notifications.insert(0, (title.into(), detail.into(), time));
-        self.notifications.truncate(12);
-    }
-
-    fn artwork_for(&self, game: &Game) -> (Image, Image) {
-        let covers_dir = self.data_dir.join("covers");
-        let key = format!(
-            "{}::{}::{}",
-            game.id,
-            game.title,
-            game.cover_path
-                .as_ref()
-                .map(|p| p.to_string_lossy().into_owned())
-                .unwrap_or_default()
-        );
-        ARTWORK_CACHE.with(|cache| {
-            if let Some(cached) = cache.borrow().get(&key) {
-                return cached.clone();
-            }
-            let imgs = artwork::load_or_generate_cover_and_bg(
-                game.cover_path.as_deref(),
-                Some(&game.rom_path),
-                Some(&covers_dir),
-                &game.id,
-                &game.title,
-            );
-            cache.borrow_mut().insert(key, imgs.clone());
-            imgs
+fn build_demo_games() -> Vec<Game> {
+    let now = Utc::now().timestamp();
+    DEMO_SPECS
+        .iter()
+        .map(|s| Game {
+            id: s.id.to_string(),
+            title: s.title.to_string(),
+            console: s.console,
+            rom_path: PathBuf::new(),
+            cover_path: None,
+            last_played: s.last_played_secs_ago.map(|ago| now - ago),
+            total_playtime_secs: s.playtime_secs,
+            is_favorite: s.favorite,
+            launch_args: None,
+            latest_update: Some(s.update.to_string()),
+            achievements_pct: Some(s.achievements_pct),
+            compatibility: emu_core::Compatibility::Playable,
         })
-    }
-
-    fn to_game_item(&self, game: &Game) -> GameItem {
-        let (cover, bg_cover) = self.artwork_for(game);
-        let emu_cfg = self
-            .settings
-            .emulators
-            .iter()
-            .find(|e| e.consoles.contains(&game.console));
-        let emulator_name = emu_cfg.map(|e| e.name.clone()).unwrap_or_default();
-        let emulator_installed = emu_cfg
-            .and_then(|e| e.executable.as_ref())
-            .is_some_and(|p| p.is_file());
-
-        GameItem {
-            id: game.id.clone().into(),
-            title: game.title.clone().into(),
-            console: game.console.display_name().into(),
-            console_id: game.console.short_id().into(),
-            cover,
-            bg_cover,
-            last_played_text: format_last_played(game.last_played).into(),
-            playtime_text: format_playtime(game.total_playtime_secs).into(),
-            has_last_played: game.last_played.is_some(),
-            emulator_name: emulator_name.into(),
-            emulator_installed,
-            compatibility: game.compatibility.display_name().into(),
-            file_info: format_file_info(&game.rom_path).into(),
-            is_favorite: game.is_favorite,
-            launch_args: game.launch_args.clone().unwrap_or_default().into(),
-            rom_path: game.rom_path.to_string_lossy().into_owned().into(),
-        }
-    }
-
-    fn filtered_items(&self, console_filter: &str, sort: &str, query: &str) -> Vec<GameItem> {
-        let q = query.trim().to_ascii_lowercase();
-        let mut list: Vec<Game> = self
-            .games
-            .iter()
-            .filter(|g| console_filter == "all" || g.console.short_id() == console_filter)
-            .filter(|g| q.is_empty() || g.title.to_ascii_lowercase().contains(&q))
-            .cloned()
-            .collect();
-
-        match sort {
-            "az" => list.sort_by_key(|a| a.title.to_lowercase()),
-            "playtime" => list.sort_by_key(|a| std::cmp::Reverse(a.total_playtime_secs)),
-            _ => list.sort_by(|a, b| {
-                b.last_played
-                    .unwrap_or(0)
-                    .cmp(&a.last_played.unwrap_or(0))
-                    .then_with(|| a.title.to_lowercase().cmp(&b.title.to_lowercase()))
-            }),
-        }
-
-        list.iter().map(|g| self.to_game_item(g)).collect()
-    }
+        .collect()
 }
 
-fn set_crossfade_backdrop(win: &MainWindow, img: Image) {
-    if win.get_bg_use_b() {
-        win.set_bg_image_a(img);
-        win.set_bg_use_b(false);
-    } else {
-        win.set_bg_image_b(img);
-        win.set_bg_use_b(true);
-    }
-}
-
-fn sync_ui_from_state(win: &MainWindow, state: &AppState) {
-    let home_items: Vec<GameItem> = state
-        .games
-        .iter()
-        .take(7)
-        .map(|g| state.to_game_item(g))
-        .collect();
-
-    let selected = (win.get_home_selected_index() as usize).min(home_items.len().saturating_sub(1));
-    if let Some(first) = home_items.get(selected) {
-        set_crossfade_backdrop(win, first.bg_cover.clone());
-    }
-    win.set_home_games(ModelRc::new(VecModel::from(home_items)));
-
-    let lib_items = state.filtered_items(&state.filter_console, &state.sort_by, &state.search_query);
-    win.set_library_games(ModelRc::new(VecModel::from(lib_items)));
-
-    let has_emu = state
-        .settings
-        .emulators
-        .iter()
-        .any(|e| e.executable.as_ref().is_some_and(|p| p.is_file()));
-    win.set_has_emulator_configured(has_emu);
-    win.set_has_folder_configured(!state.settings.game_folders.is_empty());
-
-    let emu_items: Vec<EmulatorItem> = state
-        .settings
-        .emulators
-        .iter()
-        .map(|e| {
-            let installed = e.executable.as_ref().is_some_and(|p| p.is_file());
-            let consoles = e
-                .consoles
-                .iter()
-                .map(|c| c.display_name())
-                .collect::<Vec<_>>()
-                .join(" / ");
-            EmulatorItem {
-                id: e.id.clone().into(),
-                name: e.name.clone().into(),
-                consoles: consoles.into(),
-                exe_path: e
-                    .executable
-                    .as_ref()
-                    .map(|p| p.to_string_lossy().into_owned())
-                    .unwrap_or_default()
-                    .into(),
-                installed,
-                default_args: e.default_args.join(" ").into(),
-            }
-        })
-        .collect();
-    win.set_emulators(ModelRc::new(VecModel::from(emu_items)));
-
-    let folders: Vec<SharedString> = state
-        .settings
-        .game_folders
-        .iter()
-        .map(|p| p.to_string_lossy().into_owned().into())
-        .collect();
-    win.set_game_folders(ModelRc::new(VecModel::from(folders)));
-
-    let notifs: Vec<NotificationItem> = state
-        .notifications
-        .iter()
-        .map(|(t, d, tm)| NotificationItem {
-            title: t.clone().into(),
-            detail: d.clone().into(),
-            time: tm.clone().into(),
-        })
-        .collect();
-    win.set_notifications(ModelRc::new(VecModel::from(notifs)));
-
-    win.set_swap_confirm_cancel(state.settings.controller.swap_confirm_cancel);
-    win.set_fullscreen_on_launch(state.settings.fullscreen_on_launch);
-}
-
-fn show_toast(win: &MainWindow, msg: &str) {
-    win.set_toast_message(msg.into());
-    let weak = win.as_weak();
-    Timer::single_shot(Duration::from_secs(3), move || {
-        if let Some(w) = weak.upgrade() {
-            w.set_toast_message("".into());
-        }
-    });
-}
-
-fn format_clock() -> String {
-    Local::now().format("%-I:%M %p").to_string()
+fn format_clock_now() -> String {
+    let raw = Local::now().format("%I:%M %p").to_string();
+    raw.strip_prefix('0').unwrap_or(&raw).to_string()
 }
 
 fn format_last_played(ts: Option<i64>) -> String {
-    let Some(t) = ts else {
+    let Some(ts) = ts else {
         return "Never played".to_string();
     };
-    let diff = (Utc::now().timestamp() - t).max(0);
+    let diff = (Utc::now().timestamp() - ts).max(0);
     if diff < 60 {
         "Last played just now".to_string()
     } else if diff < 3600 {
@@ -266,607 +162,621 @@ fn format_last_played(ts: Option<i64>) -> String {
 }
 
 fn format_playtime(secs: u64) -> String {
-    if secs < 60 {
+    if secs == 0 {
         "0h total".to_string()
     } else if secs < 3600 {
-        format!("{}m total", secs / 60)
+        format!("{}m total", (secs / 60).max(1))
     } else {
         format!("{}h total", secs / 3600)
     }
 }
 
-fn format_file_info(path: &std::path::Path) -> String {
-    let ext = path
-        .extension()
-        .and_then(|e| e.to_str())
-        .map(|e| e.to_ascii_uppercase())
-        .unwrap_or_default();
-    if let Ok(meta) = std::fs::metadata(path) {
-        let bytes = meta.len() as f64;
-        let size_str = if bytes >= 1024.0 * 1024.0 * 1024.0 {
-            format!("{:.1} GB", bytes / (1024.0 * 1024.0 * 1024.0))
-        } else if bytes >= 1024.0 * 1024.0 {
-            format!("{:.0} MB", bytes / (1024.0 * 1024.0))
-        } else {
-            format!("{:.0} KB", (bytes / 1024.0).max(1.0))
-        };
-        if ext.is_empty() {
-            size_str
-        } else {
-            format!("{ext} · {size_str}")
+fn game_to_item(game: &Game) -> GameItem {
+    let rom_opt = (!game.rom_path.as_os_str().is_empty()).then_some(game.rom_path.as_path());
+    let (cover, bg_cover) = artwork::load_or_generate_cover_and_bg(
+        game.cover_path.as_deref(),
+        rom_opt,
+        None,
+        &game.id,
+        &game.title,
+    );
+    GameItem {
+        id: game.id.clone().into(),
+        title: game.title.clone().into(),
+        console: game.console.display_name().into(),
+        console_id: game.console.short_id().into(),
+        cover,
+        bg_cover,
+        last_played_text: format_last_played(game.last_played).into(),
+        playtime_text: format_playtime(game.total_playtime_secs).into(),
+        latest_update: game.latest_update.as_deref().unwrap_or("v1.0.0").into(),
+        achievements_text: game
+            .achievements_pct
+            .map(|p| format!("{p}%"))
+            .unwrap_or_else(|| "—".to_string())
+            .into(),
+        is_favorite: game.is_favorite,
+        launch_args: game.launch_args.as_deref().unwrap_or("").into(),
+        rom_path: game.rom_path.to_string_lossy().as_ref().into(),
+    }
+}
+
+fn build_emulator_items(settings: &AppSettings) -> Vec<EmulatorItem> {
+    settings
+        .emulators
+        .iter()
+        .map(|emu| {
+            let consoles = emu
+                .consoles
+                .iter()
+                .map(|c| c.display_name())
+                .collect::<Vec<_>>()
+                .join(", ");
+            let installed = emu
+                .executable
+                .as_ref()
+                .is_some_and(|p| p.is_file());
+            let exe_path = emu
+                .executable
+                .as_ref()
+                .map(|p| p.to_string_lossy().into_owned())
+                .unwrap_or_default();
+            EmulatorItem {
+                id: emu.id.clone().into(),
+                name: emu.name.clone().into(),
+                consoles: consoles.into(),
+                exe_path: exe_path.into(),
+                installed,
+                default_args: emu.default_args.join(" ").into(),
+            }
+        })
+        .collect()
+}
+
+fn filter_and_sort_games(
+    games: &[Game],
+    console_filter: &str,
+    sort_mode: &str,
+    search: &str,
+) -> Vec<GameItem> {
+    let query = search.trim().to_ascii_lowercase();
+    let mut filtered: Vec<&Game> = games
+        .iter()
+        .filter(|g| {
+            let console_ok = match console_filter {
+                "all" | "" => true,
+                "favorites" => g.is_favorite,
+                id => g.console.short_id() == id,
+            };
+            let search_ok =
+                query.is_empty() || g.title.to_ascii_lowercase().contains(&query);
+            console_ok && search_ok
+        })
+        .collect();
+
+    match sort_mode {
+        "az" => filtered.sort_by_key(|a| a.title.to_lowercase()),
+        "most_played" => filtered.sort_by_key(|a| std::cmp::Reverse(a.total_playtime_secs)),
+        _ => filtered.sort_by(|a, b| {
+            b.last_played
+                .unwrap_or(0)
+                .cmp(&a.last_played.unwrap_or(0))
+                .then_with(|| b.is_favorite.cmp(&a.is_favorite))
+                .then_with(|| a.title.to_lowercase().cmp(&b.title.to_lowercase()))
+        }),
+    }
+
+    filtered.into_iter().map(game_to_item).collect()
+}
+
+fn sync_ui_from_state(win: &MainWindow, state: &AppState) {
+    let home_items: Vec<GameItem> = state.games.iter().take(12).map(game_to_item).collect();
+    let selected_idx = win
+        .get_home_selected_index()
+        .clamp(0, home_items.len() as i32);
+    win.set_home_selected_index(selected_idx);
+
+    if let Some(item) = home_items.get(selected_idx as usize).or_else(|| home_items.first()) {
+        win.set_active_background(item.bg_cover.clone());
+    }
+    win.set_home_games(ModelRc::from(Rc::new(VecModel::from(home_items))));
+
+    let c_filter = win.get_lib_console_filter().to_string();
+    let s_mode = win.get_lib_sort_mode().to_string();
+    let s_query = win.get_lib_search_query().to_string();
+    let lib_items = filter_and_sort_games(&state.games, &c_filter, &s_mode, &s_query);
+    win.set_library_games(ModelRc::from(Rc::new(VecModel::from(lib_items))));
+
+    let emu_items = build_emulator_items(&state.settings);
+    win.set_emulators(ModelRc::from(Rc::new(VecModel::from(emu_items))));
+
+    let folders: Vec<SharedString> = state
+        .settings
+        .game_folders
+        .iter()
+        .map(|p| p.to_string_lossy().as_ref().into())
+        .collect();
+    win.set_game_folders(ModelRc::from(Rc::new(VecModel::from(folders))));
+}
+
+fn spawn_library_scan(
+    state_arc: Arc<Mutex<AppState>>,
+    window_weak: slint::Weak<MainWindow>,
+    folders: Vec<PathBuf>,
+    db_path: PathBuf,
+    demo_if_empty: bool,
+) {
+    let weak_start = window_weak.clone();
+    let _ = slint::invoke_from_event_loop(move || {
+        if let Some(win) = weak_start.upgrade() {
+            win.set_scanning(true);
         }
-    } else {
-        ext
-    }
-}
-
-fn open_url_in_browser(url: &str) {
-    #[cfg(target_os = "windows")]
-    let _ = std::process::Command::new("cmd")
-        .args(["/C", "start", "", url])
-        .spawn();
-    #[cfg(target_os = "linux")]
-    let _ = std::process::Command::new("xdg-open").arg(url).spawn();
-}
-
-fn main() -> Result<(), Box<dyn std::error::Error>> {
-    let data_dir = default_data_dir();
-    let settings_path = data_dir.join("settings.json");
-    let db_path = data_dir.join("library.db");
-
-    let settings = AppSettings::load_or_default(&settings_path).unwrap_or_default();
-    let db = LibraryDb::open(&db_path)?;
-
-    let mut initial = AppState {
-        data_dir,
-        settings_path,
-        settings,
-        db,
-        using_demo: false,
-        games: Vec::new(),
-        notifications: Vec::new(),
-        filter_console: "all".to_string(),
-        sort_by: "recent".to_string(),
-        search_query: String::new(),
-    };
-    initial.reload_games();
-
-    let swap_flag = Arc::new(AtomicBool::new(initial.settings.controller.swap_confirm_cancel));
-    let win_state = initial.settings.window.clone();
-    let state = Arc::new(Mutex::new(initial));
-
-    let win = MainWindow::new()?;
-    // Restore saved window geometry
-    if let (Some(w), Some(h)) = (win_state.width, win_state.height) {
-        win.window().set_size(slint::LogicalSize::new(w as f32, h as f32));
-    }
-    if let (Some(x), Some(y)) = (win_state.x, win_state.y) {
-        win.window().set_position(slint::LogicalPosition::new(x as f32, y as f32));
-    }
-    if win_state.maximized {
-        win.window().set_maximized(true);
-    }
-
-    win.set_clock_text(format_clock().into());
-    if let Ok(guard) = state.lock() {
-        sync_ui_from_state(&win, &guard);
-    }
-
-    let clock_timer = Rc::new(Timer::default());
-    {
-        let weak = win.as_weak();
-        clock_timer.start(TimerMode::Repeated, Duration::from_secs(20), move || {
-            if let Some(w) = weak.upgrade() {
-                w.set_clock_text(format_clock().into());
-            }
-        });
-    }
-
-    gamepad::spawn_gamepad_thread(win.as_weak(), Arc::clone(&swap_flag));
-
-    // Selection change cross-fades backdrop
-    {
-        let weak = win.as_weak();
-        win.on_select_home_game(move |idx| {
-            let Some(w) = weak.upgrade() else { return };
-            let games = w.get_home_games();
-            if idx >= 0 && (idx as usize) < games.row_count() {
-                if let Some(item) = slint::Model::row_data(&games, idx as usize) {
-                    set_crossfade_backdrop(&w, item.bg_cover);
-                }
-            }
-        });
-    }
-
-    // F11 fullscreen toggle
-    {
-        let weak = win.as_weak();
-        win.on_toggle_fullscreen(move || {
-            if let Some(w) = weak.upgrade() {
-                let fs = w.window().is_fullscreen();
-                w.window().set_fullscreen(!fs);
-            }
-        });
-    }
-
-    {
-        let weak = win.as_weak();
-        win.on_navigate(move |screen| {
-            if let Some(w) = weak.upgrade() {
-                w.set_active_screen(screen);
-            }
-        });
-    }
-    {
-        let weak = win.as_weak();
-        win.on_open_library(move || {
-            if let Some(w) = weak.upgrade() {
-                w.set_active_screen(ActiveScreen::Library);
-            }
-        });
-    }
-    {
-        let weak = win.as_weak();
-        win.on_open_quick_settings(move || {
-            if let Some(w) = weak.upgrade() {
-                let open = w.get_quick_settings_open();
-                w.set_quick_settings_open(!open);
-            }
-        });
-    }
-    {
-        let weak = win.as_weak();
-        win.on_show_toast(move |msg| {
-            if let Some(w) = weak.upgrade() {
-                show_toast(&w, &msg);
-            }
-        });
-    }
-    win.on_open_external_url(move |url| {
-        open_url_in_browser(url.as_str());
     });
 
-    // Cycle compatibility badge (Unknown -> Boots -> In-game -> Playable)
+    thread::spawn(move || {
+        let scanned = library::scan_folders(&folders);
+        let db_games = LibraryDb::open(&db_path).and_then(|db| {
+            if !scanned.is_empty() {
+                let _ = db.upsert_scanned_games(&scanned);
+            }
+            db.list_games()
+        });
+
+        let mut loaded_games = db_games.unwrap_or_default();
+        let showing_demo = loaded_games.is_empty() && demo_if_empty;
+        if showing_demo {
+            loaded_games = build_demo_games();
+        }
+
+        if let Ok(mut st) = state_arc.lock() {
+            st.games = loaded_games;
+            st.showing_demo = showing_demo;
+        }
+
+        let state_for_ui = state_arc.clone();
+        let _ = slint::invoke_from_event_loop(move || {
+            let Some(win) = window_weak.upgrade() else { return };
+            win.set_scanning(false);
+            if let Ok(st) = state_for_ui.lock() {
+                sync_ui_from_state(&win, &st);
+            }
+        });
+    });
+}
+
+fn show_timed_toast(window_weak: slint::Weak<MainWindow>, msg: String) {
+    if let Some(win) = window_weak.upgrade() {
+        win.set_toast_message(msg.into());
+        Timer::single_shot(Duration::from_secs(3), move || {
+            if let Some(w) = window_weak.upgrade() {
+                w.set_toast_message("".into());
+            }
+        });
+    }
+}
+
+fn main() -> Result<(), slint::PlatformError> {
+    let data_dir = default_data_dir();
+    let settings_path = data_dir.join("settings.json");
+    let db_path = data_dir.join("library.sqlite");
+
+    let app_settings = AppSettings::load_or_default(&settings_path).unwrap_or_default();
+    let controller_enabled = Arc::new(AtomicBool::new(app_settings.controller.enabled));
+    let deadzone = app_settings.controller.deadzone;
+
+    let initial_games = build_demo_games();
+    let state = Arc::new(Mutex::new(AppState {
+        settings: app_settings.clone(),
+        settings_path,
+        db_path: db_path.clone(),
+        games: initial_games,
+        showing_demo: true,
+    }));
+
+    let window = MainWindow::new()?;
+    window.set_clock_text(format_clock_now().into());
+
+    if let Ok(st) = state.lock() {
+        sync_ui_from_state(&window, &st);
+    }
+
+    // Background scan on startup (loads real SQLite library + scans configured folders)
+    spawn_library_scan(
+        state.clone(),
+        window.as_weak(),
+        app_settings.game_folders.clone(),
+        db_path,
+        true,
+    );
+
+    // Start gilrs gamepad listener
+    gamepad::spawn_gamepad_listener(window.as_weak(), controller_enabled, deadzone);
+
+    // Home game selection updates blurred background
     {
-        let weak = win.as_weak();
-        let state = Arc::clone(&state);
-        win.on_cycle_compatibility(move |id| {
-            let Some(w) = weak.upgrade() else { return };
-            if let Ok(mut guard) = state.lock() {
-                if let Some(g) = guard.games.iter_mut().find(|g| g.id == id.as_str()) {
-                    let next = g.compatibility.next();
-                    g.compatibility = next;
-                    if !guard.using_demo {
-                        let _ = guard.db.set_compatibility(id.as_str(), next);
-                        guard.reload_games();
-                    }
-                    sync_ui_from_state(&w, &guard);
-                    show_toast(&w, &format!("Compatibility: {}", next.display_name()));
+        let weak = window.as_weak();
+        window.on_select_home_game(move |idx| {
+            let Some(win) = weak.upgrade() else { return };
+            win.set_home_selected_index(idx);
+            let games = win.get_home_games();
+            if let Ok(i) = usize::try_from(idx) {
+                if let Some(item) = games.row_data(i) {
+                    win.set_active_background(item.bg_cover);
                 }
             }
         });
     }
 
-    // Play game
+    // Navigation callbacks
     {
-        let weak = win.as_weak();
-        let state = Arc::clone(&state);
-        win.on_play_game_by_id(move |id| {
-            let Some(w) = weak.upgrade() else { return };
+        let weak = window.as_weak();
+        window.on_navigate(move |screen| {
+            if let Some(win) = weak.upgrade() {
+                win.set_active_screen(screen);
+            }
+        });
+    }
+    {
+        let weak = window.as_weak();
+        window.on_open_library(move || {
+            if let Some(win) = weak.upgrade() {
+                win.set_active_screen(ActiveScreen::Library);
+            }
+        });
+    }
+    {
+        let weak = window.as_weak();
+        window.on_open_search(move || {
+            if let Some(win) = weak.upgrade() {
+                win.set_active_screen(ActiveScreen::Library);
+            }
+        });
+    }
+
+    // Play game callback
+    {
+        let weak = window.as_weak();
+        let state_arc = state.clone();
+        window.on_play_game_by_id(move |id| {
             let id_str = id.to_string();
-            let (game_opt, registry, using_demo, fullscreen) = {
-                let Ok(guard) = state.lock() else { return };
-                let g = guard.games.iter().find(|g| g.id == id_str).cloned();
+            let (game_opt, registry, db_path, showing_demo) = {
+                let Ok(st) = state_arc.lock() else { return };
                 (
-                    g,
-                    guard.settings.build_registry(),
-                    guard.using_demo,
-                    guard.settings.fullscreen_on_launch,
+                    st.games.iter().find(|g| g.id == id_str).cloned(),
+                    st.settings.build_registry(),
+                    st.db_path.clone(),
+                    st.showing_demo,
                 )
             };
 
             let Some(game) = game_opt else { return };
-            if using_demo {
-                show_toast(&w, &format!("Demo mode: '{}' is a preview item", game.title));
+
+            if showing_demo || game.rom_path.as_os_str().is_empty() {
+                if let Some(win) = weak.upgrade() {
+                    win.set_error_dialog_title("Demo Game Entry".into());
+                    win.set_error_dialog_message(
+                        format!(
+                            "\"{}\" is a demo preview. Add a game folder and configure your {} emulator in Emulators & Folders to launch real games.",
+                            game.title, game.console
+                        )
+                        .into(),
+                    );
+                    win.set_error_dialog_open(true);
+                }
                 return;
             }
 
-            let Some(core) = registry.get_for_console(game.console) else {
-                w.set_missing_emu_title("Emulator Not Configured".into());
-                w.set_missing_emu_message(
-                    format!("No emulator is configured for {}. Open Emulators to browse for one.", game.console).into(),
-                );
-                w.set_missing_emu_open(true);
-                return;
-            };
-
-            let mut config = LaunchConfig::from_args_str(game.launch_args.as_deref());
-            if fullscreen && !config.extra_args.iter().any(|a| a == "--fullscreen") {
-                config.extra_args.push("--fullscreen".to_string());
-            }
-
-            match core.launch(&game, &config) {
+            let config = LaunchConfig::from_args_str(game.launch_args.as_deref());
+            match registry.launch_game(&game, &config) {
                 Ok(mut child) => {
-                    show_toast(&w, &format!("Launching {} via {}...", game.title, core.name()));
-                    if let Ok(mut guard) = state.lock() {
-                        let _ = guard.db.record_launch(&game.id);
-                        guard.reload_games();
-                        sync_ui_from_state(&w, &guard);
-                    }
+                    show_timed_toast(weak.clone(), format!("Launching {}...", game.title));
+                    let state_bg = state_arc.clone();
+                    let weak_bg = weak.clone();
+                    let gid = game.id.clone();
 
-                    let weak_bg = w.as_weak();
-                    let state_bg = Arc::clone(&state);
-                    let game_id = game.id.clone();
-                    std::thread::spawn(move || {
+                    thread::spawn(move || {
                         let started = Instant::now();
+                        if let Ok(db) = LibraryDb::open(&db_path) {
+                            let _ = db.record_launch(&gid);
+                        }
                         let _ = child.wait();
                         let elapsed = started.elapsed().as_secs();
-                        if elapsed > 0 {
-                            if let Ok(guard) = state_bg.lock() {
-                                let _ = guard.db.add_playtime(&game_id, elapsed);
+                        if let Ok(db) = LibraryDb::open(&db_path) {
+                            if elapsed > 0 {
+                                let _ = db.add_playtime(&gid, elapsed);
+                            }
+                            if let Ok(updated) = db.list_games() {
+                                if let Ok(mut st) = state_bg.lock() {
+                                    st.games = updated;
+                                }
                             }
                         }
                         let _ = slint::invoke_from_event_loop(move || {
-                            let Some(w2) = weak_bg.upgrade() else { return };
-                            if let Ok(mut guard) = state_bg.lock() {
-                                guard.reload_games();
-                                sync_ui_from_state(&w2, &guard);
+                            if let Some(win) = weak_bg.upgrade() {
+                                if let Ok(st) = state_bg.lock() {
+                                    sync_ui_from_state(&win, &st);
+                                }
                             }
                         });
                     });
                 }
-                Err(
-                    CoreError::ExecutableNotConfigured { console }
-                    | CoreError::EmulatorNotFound { console, .. },
-                ) => {
-                    if let Ok(mut guard) = state.lock() {
-                        guard.push_notification(
-                            "Emulator Missing",
-                            format!("Set executable path for {console}"),
-                        );
-                        sync_ui_from_state(&w, &guard);
-                    }
-                    w.set_missing_emu_title("Emulator Not Found".into());
-                    w.set_missing_emu_message(
-                        format!(
-                            "The emulator executable for {} is missing or not set. Please locate it in Emulators.",
-                            console
-                        )
-                        .into(),
-                    );
-                    w.set_missing_emu_open(true);
-                }
                 Err(err) => {
-                    show_toast(&w, &format!("Launch failed: {err}"));
+                    if let Some(win) = weak.upgrade() {
+                        let title = match err {
+                            CoreError::ExecutableNotConfigured { .. }
+                            | CoreError::EmulatorNotFound { .. } => "Emulator Not Found",
+                            _ => "Launch Error",
+                        };
+                        win.set_error_dialog_title(title.into());
+                        win.set_error_dialog_message(err.to_string().into());
+                        win.set_error_dialog_open(true);
+                    }
                 }
             }
         });
     }
 
-    // Emulators & Folders
+    // Open game options overlay
     {
-        let weak = win.as_weak();
-        let state = Arc::clone(&state);
-        win.on_browse_emulator(move |emu_id| {
-            let Some(w) = weak.upgrade() else { return };
-            if let Some(path) = rfd::FileDialog::new()
-                .set_title("Select Emulator Executable")
-                .pick_file()
-            {
-                if let Ok(mut guard) = state.lock() {
-                    guard.settings.set_emulator_path(&emu_id, Some(path));
-                    let _ = guard.settings.save(&guard.settings_path);
-                    sync_ui_from_state(&w, &guard);
-                    show_toast(&w, "Emulator path saved");
+        let weak = window.as_weak();
+        let state_arc = state.clone();
+        window.on_open_game_options(move |id| {
+            let id_str = id.to_string();
+            let Ok(st) = state_arc.lock() else { return };
+            if let Some(game) = st.games.iter().find(|g| g.id == id_str) {
+                if let Some(win) = weak.upgrade() {
+                    let item = game_to_item(game);
+                    win.set_options_args_draft(item.launch_args.clone());
+                    win.set_options_game(item);
+                    win.set_options_open(true);
                 }
             }
         });
     }
+
+    // Browse emulator executable
     {
-        let weak = win.as_weak();
-        let state = Arc::clone(&state);
-        win.on_clear_emulator(move |emu_id| {
-            let Some(w) = weak.upgrade() else { return };
-            if let Ok(mut guard) = state.lock() {
-                guard.settings.set_emulator_path(&emu_id, None);
-                let _ = guard.settings.save(&guard.settings_path);
-                sync_ui_from_state(&w, &guard);
+        let weak = window.as_weak();
+        let state_arc = state.clone();
+        window.on_browse_emulator(move |emu_id| {
+            let picked = rfd::FileDialog::new()
+                .set_title("Select Emulator Executable")
+                .pick_file();
+            let Some(path) = picked else { return };
+
+            let Ok(mut st) = state_arc.lock() else { return };
+            st.settings.set_emulator_path(emu_id.as_str(), Some(path));
+            let _ = st.settings.save(&st.settings_path);
+            if let Some(win) = weak.upgrade() {
+                sync_ui_from_state(&win, &st);
             }
+            show_timed_toast(weak.clone(), "Emulator path saved".to_string());
+        });
+    }
+
+    // Save / Reset per-emulator default CLI arguments
+    {
+        let weak = window.as_weak();
+        let state_arc = state.clone();
+        window.on_save_emulator_args(move |emu_id, raw_args| {
+            let Ok(mut st) = state_arc.lock() else { return };
+            st.settings.set_emulator_args(emu_id.as_str(), raw_args.as_str());
+            let _ = st.settings.save(&st.settings_path);
+            if let Some(win) = weak.upgrade() {
+                sync_ui_from_state(&win, &st);
+            }
+            show_timed_toast(weak.clone(), "Emulator launch args saved".to_string());
         });
     }
     {
-        let weak = win.as_weak();
-        let state = Arc::clone(&state);
-        win.on_add_game_folder(move || {
-            let Some(w) = weak.upgrade() else { return };
-            if let Some(folder) = rfd::FileDialog::new()
+        let weak = window.as_weak();
+        let state_arc = state.clone();
+        window.on_apply_emulator_preset(move |emu_id| {
+            let Ok(mut st) = state_arc.lock() else { return };
+            if st.settings.apply_emulator_preset(emu_id.as_str()) {
+                let _ = st.settings.save(&st.settings_path);
+                if let Some(win) = weak.upgrade() {
+                    sync_ui_from_state(&win, &st);
+                }
+                show_timed_toast(weak.clone(), "Recommended preset applied".to_string());
+            }
+        });
+    }
+
+    // Add / Remove / Rescan game folders
+    {
+        let weak = window.as_weak();
+        let state_arc = state.clone();
+        window.on_add_game_folder(move || {
+            let Some(folder) = rfd::FileDialog::new()
                 .set_title("Select Game Folder")
                 .pick_folder()
-            {
-                if let Ok(mut guard) = state.lock() {
-                    if !guard.settings.game_folders.contains(&folder) {
-                        guard.settings.game_folders.push(folder);
-                        let _ = guard.settings.save(&guard.settings_path);
-                        sync_ui_from_state(&w, &guard);
-                    }
-                }
-                w.invoke_scan_folders();
-            }
-        });
-    }
-    {
-        let weak = win.as_weak();
-        let state = Arc::clone(&state);
-        win.on_remove_game_folder(move |folder_str| {
-            let Some(w) = weak.upgrade() else { return };
-            let target = PathBuf::from(folder_str.as_str());
-            if let Ok(mut guard) = state.lock() {
-                guard.settings.game_folders.retain(|p| p != &target);
-                let _ = guard.settings.save(&guard.settings_path);
-                sync_ui_from_state(&w, &guard);
-            }
-        });
-    }
-    {
-        let weak = win.as_weak();
-        let state = Arc::clone(&state);
-        win.on_scan_folders(move || {
-            let Some(w) = weak.upgrade() else { return };
-            let folders = {
-                let Ok(guard) = state.lock() else { return };
-                guard.settings.game_folders.clone()
-            };
-            if folders.is_empty() {
-                show_toast(&w, "Add a game folder first");
+            else {
                 return;
-            }
-            w.set_is_scanning(true);
-            let weak_bg = w.as_weak();
-            let state_bg = Arc::clone(&state);
-            std::thread::spawn(move || {
-                let scanned = scan_folders(&folders);
-                let count = scanned.len();
-                if let Ok(mut guard) = state_bg.lock() {
-                    let _ = guard.db.upsert_scanned_games(&scanned);
-                    guard.reload_games();
-                    guard.push_notification(
-                        "Library Scan Finished",
-                        format!("Found {count} supported game file(s)"),
-                    );
+            };
+
+            let (folders, db_path, demo_if_empty) = {
+                let Ok(mut st) = state_arc.lock() else { return };
+                if !st.settings.game_folders.contains(&folder) {
+                    st.settings.game_folders.push(folder);
                 }
-                let _ = slint::invoke_from_event_loop(move || {
-                    let Some(w2) = weak_bg.upgrade() else { return };
-                    w2.set_is_scanning(false);
-                    if let Ok(guard) = state_bg.lock() {
-                        sync_ui_from_state(&w2, &guard);
-                    }
-                    show_toast(&w2, &format!("Scan complete: {count} game(s) found"));
-                });
-            });
+                let _ = st.settings.save(&st.settings_path);
+                if let Some(win) = weak.upgrade() {
+                    sync_ui_from_state(&win, &st);
+                }
+                (
+                    st.settings.game_folders.clone(),
+                    st.db_path.clone(),
+                    true,
+                )
+            };
+
+            spawn_library_scan(state_arc.clone(), weak.clone(), folders, db_path, demo_if_empty);
+        });
+    }
+    {
+        let weak = window.as_weak();
+        let state_arc = state.clone();
+        window.on_remove_game_folder(move |folder_str| {
+            let Ok(mut st) = state_arc.lock() else { return };
+            let target = std::path::Path::new(folder_str.as_str());
+            st.settings.game_folders.retain(|f| f != target);
+            let _ = st.settings.save(&st.settings_path);
+            if let Some(win) = weak.upgrade() {
+                sync_ui_from_state(&win, &st);
+            }
+        });
+    }
+    {
+        let weak = window.as_weak();
+        let state_arc = state.clone();
+        window.on_rescan_folders(move || {
+            let (folders, db_path, demo_if_empty) = {
+                let Ok(st) = state_arc.lock() else { return };
+                (
+                    st.settings.game_folders.clone(),
+                    st.db_path.clone(),
+                    true,
+                )
+            };
+            spawn_library_scan(state_arc.clone(), weak.clone(), folders, db_path, demo_if_empty);
         });
     }
 
-    // Library & Search overlay
+    // Library filter / sort / search
     {
-        let weak = win.as_weak();
-        let state = Arc::clone(&state);
-        win.on_library_filter_changed(move |console, sort, query| {
-            let Some(w) = weak.upgrade() else { return };
-            if let Ok(mut guard) = state.lock() {
-                guard.filter_console = console.to_string();
-                guard.sort_by = sort.to_string();
-                guard.search_query = query.to_string();
-                let items = guard.filtered_items(&guard.filter_console, &guard.sort_by, &guard.search_query);
-                w.set_library_games(ModelRc::new(VecModel::from(items)));
-            }
-        });
-    }
-    {
-        let weak = win.as_weak();
-        let state = Arc::clone(&state);
-        win.on_search_overlay_changed(move |query| {
-            let Some(w) = weak.upgrade() else { return };
-            if let Ok(guard) = state.lock() {
-                let items = guard.filtered_items("all", "az", query.as_str());
-                w.set_search_results(ModelRc::new(VecModel::from(items)));
-            }
-        });
-    }
-    {
-        let weak = win.as_weak();
-        let state = Arc::clone(&state);
-        win.on_clear_notifications(move || {
-            let Some(w) = weak.upgrade() else { return };
-            if let Ok(mut guard) = state.lock() {
-                guard.notifications.clear();
-                sync_ui_from_state(&w, &guard);
+        let weak = window.as_weak();
+        let state_arc = state.clone();
+        window.on_library_filter_changed(move |console_f, sort_m, query| {
+            let Ok(st) = state_arc.lock() else { return };
+            if let Some(win) = weak.upgrade() {
+                let items = filter_and_sort_games(
+                    &st.games,
+                    console_f.as_str(),
+                    sort_m.as_str(),
+                    query.as_str(),
+                );
+                win.set_library_games(ModelRc::from(Rc::new(VecModel::from(items))));
             }
         });
     }
 
-    // Game options
+    // Game options: Favorite, Launch Args, Change Cover, Remove
     {
-        let weak = win.as_weak();
-        let state = Arc::clone(&state);
-        win.on_open_game_options(move |id| {
-            let Some(w) = weak.upgrade() else { return };
-            let Ok(guard) = state.lock() else { return };
-            if let Some(g) = guard.games.iter().find(|g| g.id == id.as_str()) {
-                w.set_options_game_id(g.id.clone().into());
-                w.set_options_game_title(g.title.clone().into());
-                w.set_options_game_console(g.console.display_name().into());
-                w.set_options_is_favorite(g.is_favorite);
-                w.set_options_launch_args(g.launch_args.clone().unwrap_or_default().into());
-                w.set_options_open(true);
-            }
-        });
-    }
-    {
-        let weak = win.as_weak();
-        let state = Arc::clone(&state);
-        win.on_toggle_favorite(move |id| {
-            let Some(w) = weak.upgrade() else { return };
-            if let Ok(mut guard) = state.lock() {
-                let next = !guard
-                    .games
-                    .iter()
-                    .find(|g| g.id == id.as_str())
-                    .map(|g| g.is_favorite)
-                    .unwrap_or(false);
-                if guard.using_demo {
-                    if let Some(g) = guard.games.iter_mut().find(|g| g.id == id.as_str()) {
-                        g.is_favorite = next;
+        let weak = window.as_weak();
+        let state_arc = state.clone();
+        window.on_toggle_favorite(move |id| {
+            let id_str = id.to_string();
+            let Ok(mut st) = state_arc.lock() else { return };
+            let db_path = st.db_path.clone();
+            let showing_demo = st.showing_demo;
+            if let Some(g) = st.games.iter_mut().find(|g| g.id == id_str) {
+                g.is_favorite = !g.is_favorite;
+                let fav = g.is_favorite;
+                if !showing_demo {
+                    if let Ok(db) = LibraryDb::open(&db_path) {
+                        let _ = db.set_favorite(&id_str, fav);
                     }
-                } else {
-                    let _ = guard.db.set_favorite(id.as_str(), next);
-                    guard.reload_games();
                 }
-                w.set_options_is_favorite(next);
-                sync_ui_from_state(&w, &guard);
+                let updated_item = game_to_item(g);
+                if let Some(win) = weak.upgrade() {
+                    win.set_options_game(updated_item);
+                    sync_ui_from_state(&win, &st);
+                }
             }
         });
     }
     {
-        let weak = win.as_weak();
-        let state = Arc::clone(&state);
-        win.on_save_launch_args(move |id, args| {
-            let Some(w) = weak.upgrade() else { return };
-            if let Ok(mut guard) = state.lock() {
-                if !guard.using_demo {
-                    let _ = guard.db.set_launch_args(id.as_str(), Some(args.as_str()));
-                    guard.reload_games();
+        let weak = window.as_weak();
+        let state_arc = state.clone();
+        window.on_save_launch_args(move |id, args| {
+            let id_str = id.to_string();
+            let args_opt = (!args.trim().is_empty()).then(|| args.trim().to_string());
+            let Ok(mut st) = state_arc.lock() else { return };
+            let db_path = st.db_path.clone();
+            let showing_demo = st.showing_demo;
+            if let Some(g) = st.games.iter_mut().find(|g| g.id == id_str) {
+                g.launch_args = args_opt.clone();
+                if !showing_demo {
+                    if let Ok(db) = LibraryDb::open(&db_path) {
+                        let _ = db.set_launch_args(&id_str, args_opt.as_deref());
+                    }
                 }
-                sync_ui_from_state(&w, &guard);
-                show_toast(&w, "Launch arguments saved");
+                let updated_item = game_to_item(g);
+                if let Some(win) = weak.upgrade() {
+                    win.set_options_game(updated_item);
+                    sync_ui_from_state(&win, &st);
+                }
             }
+            show_timed_toast(weak.clone(), "Launch arguments saved".to_string());
         });
     }
     {
-        let weak = win.as_weak();
-        let state = Arc::clone(&state);
-        win.on_change_cover(move |id| {
-            let Some(w) = weak.upgrade() else { return };
-            if let Some(path) = rfd::FileDialog::new()
+        let weak = window.as_weak();
+        let state_arc = state.clone();
+        window.on_change_cover(move |id| {
+            let Some(path) = rfd::FileDialog::new()
                 .set_title("Select Cover Image")
                 .add_filter("Images", &["png", "jpg", "jpeg", "webp"])
                 .pick_file()
-            {
-                if let Ok(mut guard) = state.lock() {
-                    if !guard.using_demo {
-                        let _ = guard.db.set_cover_path(id.as_str(), Some(&path));
-                        guard.reload_games();
-                    } else if let Some(g) = guard.games.iter_mut().find(|g| g.id == id.as_str()) {
-                        g.cover_path = Some(path);
+            else {
+                return;
+            };
+
+            let id_str = id.to_string();
+            let Ok(mut st) = state_arc.lock() else { return };
+            let db_path = st.db_path.clone();
+            let showing_demo = st.showing_demo;
+            if let Some(g) = st.games.iter_mut().find(|g| g.id == id_str) {
+                g.cover_path = Some(path.clone());
+                if !showing_demo {
+                    if let Ok(db) = LibraryDb::open(&db_path) {
+                        let _ = db.set_cover_path(&id_str, Some(&path));
                     }
-                    sync_ui_from_state(&w, &guard);
-                    show_toast(&w, "Cover art updated");
+                }
+                let updated_item = game_to_item(g);
+                if let Some(win) = weak.upgrade() {
+                    win.set_options_game(updated_item);
+                    sync_ui_from_state(&win, &st);
                 }
             }
         });
     }
     {
-        let weak = win.as_weak();
-        let state = Arc::clone(&state);
-        win.on_remove_game(move |id| {
-            let Some(w) = weak.upgrade() else { return };
-            if let Ok(mut guard) = state.lock() {
-                if !guard.using_demo {
-                    let _ = guard.db.remove_game(id.as_str());
-                    guard.reload_games();
-                } else {
-                    guard.games.retain(|g| g.id != id.as_str());
-                }
-                w.set_options_open(false);
-                w.set_home_selected_index(0);
-                sync_ui_from_state(&w, &guard);
-                show_toast(&w, "Game removed from library");
-            }
-        });
-    }
-
-    // Quick settings toggles
-    {
-        let weak = win.as_weak();
-        let state = Arc::clone(&state);
-        let swap_flag = Arc::clone(&swap_flag);
-        win.on_toggle_swap_buttons(move || {
-            let Some(w) = weak.upgrade() else { return };
-            if let Ok(mut guard) = state.lock() {
-                let next = !guard.settings.controller.swap_confirm_cancel;
-                guard.settings.controller.swap_confirm_cancel = next;
-                swap_flag.store(next, Ordering::Relaxed);
-                let _ = guard.settings.save(&guard.settings_path);
-                sync_ui_from_state(&w, &guard);
-            }
-        });
-    }
-    {
-        let weak = win.as_weak();
-        let state = Arc::clone(&state);
-        win.on_toggle_fullscreen_launch(move || {
-            let Some(w) = weak.upgrade() else { return };
-            if let Ok(mut guard) = state.lock() {
-                guard.settings.fullscreen_on_launch = !guard.settings.fullscreen_on_launch;
-                let _ = guard.settings.save(&guard.settings_path);
-                sync_ui_from_state(&w, &guard);
-            }
-        });
-    }
-
-    // Optional headless/automated screenshot mode: UNIEMU_SCREENSHOT=path.png UNIEMU_SCREEN=home|library|emulators|options
-    if let Ok(shot_path) = std::env::var("UNIEMU_SCREENSHOT") {
-        let w_px = std::env::var("UNIEMU_WIDTH")
-            .ok()
-            .and_then(|s| s.parse::<f32>().ok())
-            .unwrap_or(1920.0);
-        let h_px = std::env::var("UNIEMU_HEIGHT")
-            .ok()
-            .and_then(|s| s.parse::<f32>().ok())
-            .unwrap_or(1080.0);
-        win.window().set_size(slint::LogicalSize::new(w_px, h_px));
-
-        match std::env::var("UNIEMU_SCREEN").as_deref() {
-            Ok("library") => win.set_active_screen(ActiveScreen::Library),
-            Ok("emulators") => win.set_active_screen(ActiveScreen::Emulators),
-            Ok("options") => {
-                let games = win.get_home_games();
-                if let Some(first) = slint::Model::row_data(&games, 0) {
-                    win.invoke_open_game_options(first.id);
+        let weak = window.as_weak();
+        let state_arc = state.clone();
+        window.on_remove_game(move |id| {
+            let id_str = id.to_string();
+            let Ok(mut st) = state_arc.lock() else { return };
+            if !st.showing_demo {
+                if let Ok(db) = LibraryDb::open(&st.db_path) {
+                    let _ = db.remove_game(&id_str);
                 }
             }
-            _ => {}
+            st.games.retain(|g| g.id != id_str);
+            if let Some(win) = weak.upgrade() {
+                win.set_options_open(false);
+                sync_ui_from_state(&win, &st);
+            }
+            show_timed_toast(weak.clone(), "Removed from library".to_string());
+        });
+    }
+
+    {
+        let weak = window.as_weak();
+        window.on_show_toast(move |msg| {
+            show_timed_toast(weak.clone(), msg.to_string());
+        });
+    }
+
+    // Live clock timer (updates every 20 seconds)
+    let clock_timer = Timer::default();
+    let weak = window.as_weak();
+    clock_timer.start(TimerMode::Repeated, Duration::from_secs(20), move || {
+        if let Some(win) = weak.upgrade() {
+            win.set_clock_text(format_clock_now().into());
         }
+    });
 
-        let weak_shot = win.as_weak();
-        Timer::single_shot(Duration::from_millis(400), move || {
-            if let Some(w) = weak_shot.upgrade() {
-                if let Ok(buf) = w.window().take_snapshot() {
-                    if let Some(img) = image::RgbaImage::from_raw(
-                        buf.width(),
-                        buf.height(),
-                        buf.as_bytes().to_vec(),
-                    ) {
-                        let _ = img.save(&shot_path);
-                    }
-                }
-            }
-            let _ = slint::quit_event_loop();
-        });
-    }
-
-    win.run()?;
-
-    // Persist window geometry on exit
-    if let Ok(mut guard) = state.lock() {
-        let size = win.window().size().to_logical(win.window().scale_factor());
-        let pos = win.window().position().to_logical(win.window().scale_factor());
-        guard.settings.window.width = Some(size.width.max(960.0) as u32);
-        guard.settings.window.height = Some(size.height.max(600.0) as u32);
-        guard.settings.window.x = Some(pos.x as i32);
-        guard.settings.window.y = Some(pos.y as i32);
-        guard.settings.window.maximized = win.window().is_maximized();
-        let _ = guard.settings.save(&guard.settings_path);
-    }
-
-    Ok(())
+    window.run()
 }

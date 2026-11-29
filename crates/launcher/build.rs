@@ -1,4 +1,4 @@
-﻿// Copyright (c) 2026 JOJIN JOHN. All rights reserved. See LICENSE.
+// Copyright (c) 2026 JOJIN JOHN. All rights reserved. See LICENSE.
 fn main() {
     slint_build::compile("ui/app.slint").expect("Slint UI compilation failed");
 

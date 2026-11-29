@@ -1,4 +1,4 @@
-﻿// Copyright (c) 2026 JOJIN JOHN. All rights reserved. See LICENSE.
+// Copyright (c) 2026 JOJIN JOHN. All rights reserved. See LICENSE.
 use emu_core::Console;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -13,9 +13,10 @@ pub struct ScannedGame {
     pub title: String,
     pub console: Console,
     pub rom_path: PathBuf,
+    pub cover_path: Option<PathBuf>,
 }
 
-/// Recursively scans `folders` for game files matching [`SUPPORTED_EXTENSIONS`].
+/// Recursively scans `folders` for game files and unpacked game directories.
 pub fn scan_folders(folders: &[PathBuf]) -> Vec<ScannedGame> {
     let mut found = Vec::new();
     for root in folders {
@@ -27,6 +28,12 @@ pub fn scan_folders(folders: &[PathBuf]) -> Vec<ScannedGame> {
 }
 
 fn scan_dir_recursive(dir: &Path, out: &mut Vec<ScannedGame>) {
+    // 1. Check if this directory itself is an unpacked PS4/PS5 or Xbox 360 game folder
+    if let Some(unpacked) = detect_unpacked_game_folder(dir) {
+        out.push(unpacked);
+        return;
+    }
+
     let Ok(entries) = fs::read_dir(dir) else {
         return;
     };
@@ -39,14 +46,203 @@ fn scan_dir_recursive(dir: &Path, out: &mut Vec<ScannedGame>) {
             let console = guess_console(&path);
             let title = title_from_filename(&path);
             let id = stable_game_id(&path);
+            let cover_path = find_sidecar_cover(&path);
             out.push(ScannedGame {
                 id,
                 title,
                 console,
                 rom_path: path,
+                cover_path,
             });
         }
     }
+}
+
+/// Detects unpacked PS4/PS5 (`eboot.bin`) or Xbox 360 (`default.xex`) game folders.
+fn detect_unpacked_game_folder(dir: &Path) -> Option<ScannedGame> {
+    let eboot = find_file_case_insensitive(dir, "eboot.bin");
+    if let Some(eboot_path) = eboot {
+        let param_json = find_sce_sys_file(dir, "param.json");
+        let param_sfo = find_sce_sys_file(dir, "param.sfo");
+
+        let mut console = guess_console(dir);
+        if console != Console::Ps5 && console != Console::Ps4 {
+            console = if param_json.is_some() {
+                Console::Ps5
+            } else {
+                Console::Ps4
+            };
+        }
+
+        let title = param_json
+            .as_deref()
+            .and_then(parse_title_from_param_json)
+            .or_else(|| param_sfo.as_deref().and_then(parse_title_from_param_sfo))
+            .unwrap_or_else(|| title_from_filename(dir));
+
+        let cover_path = find_sce_sys_file(dir, "icon0.png")
+            .or_else(|| find_sce_sys_file(dir, "pic1.png"))
+            .or_else(|| find_folder_cover(dir));
+
+        return Some(ScannedGame {
+            id: stable_game_id(&eboot_path),
+            title,
+            console,
+            rom_path: eboot_path,
+            cover_path,
+        });
+    }
+
+    if let Some(xex_path) = find_file_case_insensitive(dir, "default.xex") {
+        let console = guess_console(&xex_path);
+        let title = title_from_filename(dir);
+        let cover_path = find_folder_cover(dir);
+        return Some(ScannedGame {
+            id: stable_game_id(&xex_path),
+            title,
+            console,
+            rom_path: xex_path,
+            cover_path,
+        });
+    }
+
+    None
+}
+
+fn find_file_case_insensitive(dir: &Path, target_name: &str) -> Option<PathBuf> {
+    let entries = fs::read_dir(dir).ok()?;
+    for entry in entries.flatten() {
+        let p = entry.path();
+        if p.is_file() {
+            if let Some(name) = p.file_name().and_then(|n| n.to_str()) {
+                if name.eq_ignore_ascii_case(target_name) {
+                    return Some(p);
+                }
+            }
+        }
+    }
+    None
+}
+
+fn find_sce_sys_file(game_dir: &Path, target_name: &str) -> Option<PathBuf> {
+    let entries = fs::read_dir(game_dir).ok()?;
+    for entry in entries.flatten() {
+        let p = entry.path();
+        if p.is_dir() {
+            if let Some(name) = p.file_name().and_then(|n| n.to_str()) {
+                if name.eq_ignore_ascii_case("sce_sys") {
+                    return find_file_case_insensitive(&p, target_name);
+                }
+            }
+        }
+    }
+    None
+}
+
+fn find_folder_cover(dir: &Path) -> Option<PathBuf> {
+    for name in ["icon0.png", "cover.png", "cover.jpg", "folder.jpg", "folder.png"] {
+        if let Some(p) = find_file_case_insensitive(dir, name) {
+            return Some(p);
+        }
+    }
+    None
+}
+
+fn find_sidecar_cover(rom_path: &Path) -> Option<PathBuf> {
+    let parent = rom_path.parent()?;
+    let stem = rom_path.file_stem()?.to_str()?;
+    for ext in ["png", "jpg", "jpeg", "webp"] {
+        let candidate = parent.join(format!("{stem}.{ext}"));
+        if candidate.is_file() {
+            return Some(candidate);
+        }
+    }
+    find_folder_cover(parent)
+}
+
+/// Parses `"titleName"`, `"title"`, or `"localizedParameters" -> ... -> "titleName"` from PS5 `param.json`.
+pub fn parse_title_from_param_json(path: &Path) -> Option<String> {
+    let raw = fs::read_to_string(path).ok()?;
+    let val: serde_json::Value = serde_json::from_str(&raw).ok()?;
+
+    if let Some(s) = val.get("titleName").and_then(|v| v.as_str()) {
+        let trimmed = s.trim();
+        if !trimmed.is_empty() {
+            return Some(trimmed.to_string());
+        }
+    }
+    if let Some(s) = val.get("title").and_then(|v| v.as_str()) {
+        let trimmed = s.trim();
+        if !trimmed.is_empty() {
+            return Some(trimmed.to_string());
+        }
+    }
+    if let Some(loc) = val.get("localizedParameters").and_then(|v| v.as_object()) {
+        if let Some(en) = loc.get("en-US").and_then(|v| v.get("titleName")).and_then(|v| v.as_str()) {
+            let trimmed = en.trim();
+            if !trimmed.is_empty() {
+                return Some(trimmed.to_string());
+            }
+        }
+        for entry in loc.values() {
+            if let Some(s) = entry.get("titleName").and_then(|v| v.as_str()) {
+                let trimmed = s.trim();
+                if !trimmed.is_empty() {
+                    return Some(trimmed.to_string());
+                }
+            }
+        }
+    }
+    None
+}
+
+/// Parses the `TITLE` UTF-8 entry from a Sony `param.sfo` binary file.
+pub fn parse_title_from_param_sfo(path: &Path) -> Option<String> {
+    let bytes = fs::read(path).ok()?;
+    if bytes.len() < 20 || &bytes[0..4] != b"\x00PSF" {
+        return None;
+    }
+
+    let key_table_offset = u32::from_le_bytes(bytes[8..12].try_into().ok()?) as usize;
+    let data_table_offset = u32::from_le_bytes(bytes[12..16].try_into().ok()?) as usize;
+    let count = u32::from_le_bytes(bytes[16..20].try_into().ok()?) as usize;
+
+    for i in 0..count {
+        let entry_off = 20 + i * 16;
+        if entry_off + 16 > bytes.len() {
+            break;
+        }
+        let key_off = u16::from_le_bytes(bytes[entry_off..entry_off + 2].try_into().ok()?) as usize;
+        let data_fmt = u16::from_le_bytes(bytes[entry_off + 2..entry_off + 4].try_into().ok()?);
+        let data_len = u32::from_le_bytes(bytes[entry_off + 4..entry_off + 8].try_into().ok()?) as usize;
+        let data_off = u32::from_le_bytes(bytes[entry_off + 12..entry_off + 16].try_into().ok()?) as usize;
+
+        let k_start = key_table_offset + key_off;
+        if k_start >= bytes.len() {
+            continue;
+        }
+        let k_end = bytes[k_start..]
+            .iter()
+            .position(|&b| b == 0)
+            .map(|p| k_start + p)
+            .unwrap_or(bytes.len());
+        let key = std::str::from_utf8(&bytes[k_start..k_end]).ok()?;
+
+        // data_fmt 0x0204 = UTF-8 string
+        if key == "TITLE" && data_fmt == 0x0204 {
+            let v_start = data_table_offset + data_off;
+            let v_end = (v_start + data_len).min(bytes.len());
+            if v_start < v_end {
+                let slice = &bytes[v_start..v_end];
+                let nul_trimmed = slice.split(|&b| b == 0).next().unwrap_or(slice);
+                let title = std::str::from_utf8(nul_trimmed).ok()?.trim();
+                if !title.is_empty() {
+                    return Some(title.to_string());
+                }
+            }
+        }
+    }
+    None
 }
 
 /// Returns `true` if `path` has one of the supported game extensions.
@@ -59,8 +255,7 @@ pub fn is_supported_rom(path: &Path) -> bool {
 
 /// Guesses the target [`Console`] from ancestor folder names first, then file extension.
 pub fn guess_console(path: &Path) -> Console {
-    // Check ancestor folder names from closest parent upwards
-    for ancestor in path.ancestors().skip(1) {
+    for ancestor in path.ancestors() {
         if let Some(name) = ancestor.file_name().and_then(|n| n.to_str()) {
             let lower = name.to_ascii_lowercase();
             if lower.contains("ps5") || lower.contains("playstation 5") || lower.contains("playstation5") {
@@ -81,7 +276,6 @@ pub fn guess_console(path: &Path) -> Console {
         }
     }
 
-    // Fallback by extension
     match path
         .extension()
         .and_then(|e| e.to_str())
@@ -95,49 +289,42 @@ pub fn guess_console(path: &Path) -> Console {
     }
 }
 
-/// Derives a clean display title from a game's filename.
+/// Derives a clean display title from a game's filename or folder name.
 pub fn title_from_filename(path: &Path) -> String {
     let stem = path
         .file_stem()
         .and_then(|s| s.to_str())
-        .unwrap_or("Untitled Game");
+        .unwrap_or("Untitled");
 
-    // Strip parenthesized / bracketed region or serial tags like (USA) or [CUSA00001]
     let mut cleaned = String::with_capacity(stem.len());
-    let mut paren_depth = 0usize;
-    let mut bracket_depth = 0usize;
+    let mut skip_depth = 0usize;
+    let mut skip_bracket = 0usize;
 
-    for ch in stem.chars() {
+    for ch in stem.replace('_', " ").chars() {
         match ch {
-            '(' => paren_depth += 1,
-            ')' => paren_depth = paren_depth.saturating_sub(1),
-            '[' => bracket_depth += 1,
-            ']' => bracket_depth = bracket_depth.saturating_sub(1),
-            _ if paren_depth == 0 && bracket_depth == 0 => {
-                if ch == '_' || ch == '.' {
-                    cleaned.push(' ');
-                } else {
-                    cleaned.push(ch);
-                }
-            }
+            '(' => skip_depth += 1,
+            ')' => skip_depth = skip_depth.saturating_sub(1),
+            '[' => skip_bracket += 1,
+            ']' => skip_bracket = skip_bracket.saturating_sub(1),
+            _ if skip_depth == 0 && skip_bracket == 0 => cleaned.push(ch),
             _ => {}
         }
     }
 
-    let collapsed: Vec<&str> = cleaned.split_whitespace().collect();
+    let collapsed = cleaned.split_whitespace().collect::<Vec<_>>().join(" ");
     if collapsed.is_empty() {
         stem.to_string()
     } else {
-        collapsed.join(" ")
+        collapsed
     }
 }
 
-/// Produces a deterministic hex ID for a ROM path.
+/// Deterministic ID derived from the canonicalized or lowercased ROM path.
 pub fn stable_game_id(path: &Path) -> String {
-    let normalized = path.to_string_lossy().to_ascii_lowercase();
+    let norm = path.to_string_lossy().to_ascii_lowercase();
     let mut hash: u64 = 0xcbf29ce484222325;
-    for b in normalized.as_bytes() {
-        hash ^= *b as u64;
+    for byte in norm.as_bytes() {
+        hash ^= u64::from(*byte);
         hash = hash.wrapping_mul(0x100000001b3);
     }
     format!("game-{hash:016x}")
@@ -146,46 +333,118 @@ pub fn stable_game_id(path: &Path) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::fs::{self, File};
     use tempfile::tempdir;
-
-    #[test]
-    fn title_from_filename_strips_tags_and_underscores() {
-        let p = Path::new("C:/Games/PS5/Eclipse_Realms_(USA)_[PPSA01234].pkg");
-        assert_eq!(title_from_filename(p), "Eclipse Realms");
-    }
 
     #[test]
     fn guess_console_prefers_folder_then_extension() {
         assert_eq!(
-            guess_console(Path::new("/roms/PS5/Solaris.pkg")),
+            guess_console(Path::new("/roms/PS5/DemonGame.bin")),
             Console::Ps5
         );
         assert_eq!(
-            guess_console(Path::new("/roms/Xbox Series/Aether.iso")),
-            Console::XboxSeries
+            guess_console(Path::new("/roms/Xbox 360/Halo3.iso")),
+            Console::Xbox360
         );
         assert_eq!(
-            guess_console(Path::new("/roms/misc/halo.xex")),
+            guess_console(Path::new("/roms/misc/Bloodborne.pkg")),
+            Console::Ps4
+        );
+        assert_eq!(
+            guess_console(Path::new("/roms/misc/Gears.xex")),
             Console::Xbox360
         );
     }
 
     #[test]
-    fn scan_folders_finds_supported_files_recursively() {
-        let dir = tempdir().expect("tempdir");
-        let ps5_dir = dir.path().join("PS5");
-        let x360_dir = dir.path().join("Xbox 360");
-        fs::create_dir_all(&ps5_dir).expect("mkdir ps5");
-        fs::create_dir_all(&x360_dir).expect("mkdir x360");
+    fn title_from_filename_strips_tags_and_underscores() {
+        assert_eq!(
+            title_from_filename(Path::new("Eclipse_Realms_(USA)_[v1.2].pkg")),
+            "Eclipse Realms"
+        );
+    }
 
-        File::create(ps5_dir.join("Eclipse_Realms.pkg")).expect("pkg");
-        File::create(x360_dir.join("Frostpeak.xex")).expect("xex");
-        File::create(x360_dir.join("readme.txt")).expect("txt");
+    #[test]
+    fn scan_folders_finds_supported_files_recursively() {
+        let dir = tempdir().expect("create tempdir");
+        let ps4_dir = dir.path().join("PS4");
+        fs::create_dir_all(&ps4_dir).expect("mkdir");
+        fs::write(ps4_dir.join("Shadow_Quest.pkg"), b"rom").expect("write pkg");
+        fs::write(ps4_dir.join("readme.txt"), b"ignore").expect("write txt");
 
         let scanned = scan_folders(&[dir.path().to_path_buf()]);
-        assert_eq!(scanned.len(), 2);
-        assert!(scanned.iter().any(|g| g.console == Console::Ps5 && g.title == "Eclipse Realms"));
-        assert!(scanned.iter().any(|g| g.console == Console::Xbox360 && g.title == "Frostpeak"));
+        assert_eq!(scanned.len(), 1);
+        assert_eq!(scanned[0].title, "Shadow Quest");
+        assert_eq!(scanned[0].console, Console::Ps4);
+    }
+
+    #[test]
+    fn scans_unpacked_ps5_folder_with_param_json_and_icon0() {
+        let dir = tempdir().expect("create tempdir");
+        let game_dir = dir.path().join("PS5").join("CUSA00001");
+        let sce_sys = game_dir.join("sce_sys");
+        let data_dir = game_dir.join("data");
+        fs::create_dir_all(&sce_sys).expect("mkdir sce_sys");
+        fs::create_dir_all(&data_dir).expect("mkdir data");
+
+        fs::write(game_dir.join("eboot.bin"), b"elf").expect("write eboot");
+        fs::write(data_dir.join("chunk0.bin"), b"data").expect("should not scan");
+        fs::write(sce_sys.join("icon0.png"), b"png").expect("write icon");
+        fs::write(
+            sce_sys.join("param.json"),
+            r#"{"localizedParameters":{"en-US":{"titleName":"Astro Odyssey"}}}"#,
+        )
+        .expect("write param.json");
+
+        let scanned = scan_folders(&[dir.path().to_path_buf()]);
+        assert_eq!(scanned.len(), 1);
+        assert_eq!(scanned[0].title, "Astro Odyssey");
+        assert_eq!(scanned[0].console, Console::Ps5);
+        assert_eq!(scanned[0].rom_path, game_dir.join("eboot.bin"));
+        assert_eq!(scanned[0].cover_path, Some(sce_sys.join("icon0.png")));
+    }
+
+    #[test]
+    fn scans_unpacked_ps4_folder_with_param_sfo() {
+        let dir = tempdir().expect("create tempdir");
+        let game_dir = dir.path().join("PS4").join("MyGame");
+        let sce_sys = game_dir.join("sce_sys");
+        fs::create_dir_all(&sce_sys).expect("mkdir");
+        fs::write(game_dir.join("eboot.bin"), b"elf").expect("write eboot");
+
+        // Minimal valid SFO with 1 entry: TITLE = "Crimson Knight"
+        let mut sfo = Vec::new();
+        sfo.extend_from_slice(b"\x00PSF");
+        sfo.extend_from_slice(&0x0101u32.to_le_bytes()); // version
+        sfo.extend_from_slice(&36u32.to_le_bytes());     // key_table_offset (20 + 16)
+        sfo.extend_from_slice(&44u32.to_le_bytes());     // data_table_offset (36 + 8)
+        sfo.extend_from_slice(&1u32.to_le_bytes());      // count
+        // Entry 0 (16 bytes)
+        sfo.extend_from_slice(&0u16.to_le_bytes());      // key_off
+        sfo.extend_from_slice(&0x0204u16.to_le_bytes()); // UTF-8
+        sfo.extend_from_slice(&15u32.to_le_bytes());     // len
+        sfo.extend_from_slice(&16u32.to_le_bytes());     // max_len
+        sfo.extend_from_slice(&0u32.to_le_bytes());      // data_off
+        sfo.extend_from_slice(b"TITLE\0\0\0");           // 8 bytes key table
+        sfo.extend_from_slice(b"Crimson Knight\0");     // 15 bytes data table
+        fs::write(sce_sys.join("param.sfo"), &sfo).expect("write sfo");
+
+        let scanned = scan_folders(&[dir.path().to_path_buf()]);
+        assert_eq!(scanned.len(), 1);
+        assert_eq!(scanned[0].title, "Crimson Knight");
+        assert_eq!(scanned[0].console, Console::Ps4);
+    }
+
+    #[test]
+    fn scans_unpacked_xbox360_folder_with_default_xex() {
+        let dir = tempdir().expect("create tempdir");
+        let game_dir = dir.path().join("Halo_3_Extracted");
+        fs::create_dir_all(&game_dir).expect("mkdir");
+        fs::write(game_dir.join("default.xex"), b"xex").expect("write xex");
+        fs::write(game_dir.join("extra.bin"), b"bin").expect("should not scan");
+
+        let scanned = scan_folders(&[dir.path().to_path_buf()]);
+        assert_eq!(scanned.len(), 1);
+        assert_eq!(scanned[0].title, "Halo 3 Extracted");
+        assert_eq!(scanned[0].console, Console::Xbox360);
     }
 }

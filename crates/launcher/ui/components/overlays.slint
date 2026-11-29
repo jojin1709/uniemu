@@ -1,0 +1,492 @@
+import { Theme } from "../theme.slint";
+import { ActiveScreen, GameItem } from "../types.slint";
+import { GlassCard } from "glass_card.slint";
+
+export component GameOptionsOverlay inherits Rectangle {
+    in property <GameItem> game;
+    in-out property <string> args-draft;
+
+    callback toggle-favorite(string);
+    callback save-launch-args(string, string);
+    callback change-cover(string);
+    callback remove-game(string);
+    callback close();
+
+    background: #030710c8;
+
+    TouchArea {
+        clicked => { root.close(); }
+    }
+
+    Rectangle {
+        width: 480px;
+        height: 410px;
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+        border-radius: 18px;
+        background: #0b1426f5;
+        border-width: 1px;
+        border-color: #ffffff26;
+        drop-shadow-blur: 32px;
+        drop-shadow-color: #00000099;
+
+        TouchArea {} // absorb clicks inside modal
+
+        VerticalLayout {
+            padding: 24px;
+            spacing: 14px;
+
+            HorizontalLayout {
+                alignment: space-between;
+                VerticalLayout {
+                    spacing: 2px;
+                    Text {
+                        text: game.title;
+                        font-size: 20px;
+                        font-weight: 700;
+                        color: Theme.text-primary;
+                        overflow: elide;
+                    }
+                    Text {
+                        text: game.console + "  ·  " + (game.rom_path != "" ? game.rom_path : "Demo entry");
+                        font-size: 12px;
+                        color: Theme.text-secondary;
+                        overflow: elide;
+                    }
+                }
+                GlassCard {
+                    width: 34px;
+                    height: 34px;
+                    corner-radius: 17px;
+                    interactive: true;
+                    clicked => { root.close(); }
+                    Image {
+                        source: @image-url("../icons/close.svg");
+                        width: 16px;
+                        height: 16px;
+                        colorize: Theme.text-primary;
+                        horizontal-alignment: center;
+                        vertical-alignment: center;
+                    }
+                }
+            }
+
+            // Favorite toggle
+            GlassCard {
+                height: 46px;
+                interactive: true;
+                clicked => { root.toggle-favorite(game.id); }
+
+                HorizontalLayout {
+                    padding-left: 14px;
+                    padding-right: 14px;
+                    spacing: 12px;
+                    VerticalLayout {
+                        alignment: center;
+                        Image {
+                            source: game.is_favorite
+                                ? @image-url("../icons/star-filled.svg")
+                                : @image-url("../icons/star.svg");
+                            width: 18px;
+                            height: 18px;
+                            colorize: game.is_favorite ? Theme.accent-blue : Theme.text-primary;
+                        }
+                    }
+                    Text {
+                        text: game.is_favorite ? "Remove from Favorites" : "Add to Favorites";
+                        font-size: 14px;
+                        font-weight: 500;
+                        color: Theme.text-primary;
+                        vertical-alignment: center;
+                    }
+                }
+            }
+
+            // Per-game launch args
+            VerticalLayout {
+                spacing: 6px;
+                Text {
+                    text: "Per-game launch arguments";
+                    font-size: 12px;
+                    font-weight: 600;
+                    color: Theme.text-secondary;
+                }
+                HorizontalLayout {
+                    spacing: 8px;
+                    GlassCard {
+                        horizontal-stretch: 1;
+                        height: 40px;
+                        corner-radius: 10px;
+                        HorizontalLayout {
+                            padding-left: 12px;
+                            padding-right: 12px;
+                            TextInput {
+                                text <=> root.args-draft;
+                                font-size: 13px;
+                                color: Theme.text-primary;
+                                vertical-alignment: center;
+                            }
+                        }
+                    }
+                    GlassCard {
+                        width: 78px;
+                        height: 40px;
+                        corner-radius: 10px;
+                        interactive: true;
+                        clicked => { root.save-launch-args(game.id, root.args-draft); }
+                        Text {
+                            text: "Save";
+                            font-size: 13px;
+                            font-weight: 600;
+                            color: Theme.accent-blue;
+                            horizontal-alignment: center;
+                            vertical-alignment: center;
+                        }
+                    }
+                }
+            }
+
+            // Change cover art
+            GlassCard {
+                height: 46px;
+                interactive: true;
+                clicked => { root.change-cover(game.id); }
+
+                HorizontalLayout {
+                    padding-left: 14px;
+                    padding-right: 14px;
+                    spacing: 12px;
+                    VerticalLayout {
+                        alignment: center;
+                        Image {
+                            source: @image-url("../icons/image.svg");
+                            width: 18px;
+                            height: 18px;
+                            colorize: Theme.text-primary;
+                        }
+                    }
+                    Text {
+                        text: "Change Cover Art...";
+                        font-size: 14px;
+                        font-weight: 500;
+                        color: Theme.text-primary;
+                        vertical-alignment: center;
+                    }
+                }
+            }
+
+            // Remove from library
+            GlassCard {
+                height: 46px;
+                interactive: true;
+                clicked => { root.remove-game(game.id); }
+
+                HorizontalLayout {
+                    padding-left: 14px;
+                    padding-right: 14px;
+                    spacing: 12px;
+                    VerticalLayout {
+                        alignment: center;
+                        Image {
+                            source: @image-url("../icons/trash.svg");
+                            width: 18px;
+                            height: 18px;
+                            colorize: #ff7b7b;
+                        }
+                    }
+                    Text {
+                        text: "Remove from Library";
+                        font-size: 14px;
+                        font-weight: 500;
+                        color: #ff9494;
+                        vertical-alignment: center;
+                    }
+                }
+            }
+        }
+    }
+}
+
+export component ErrorDialogOverlay inherits Rectangle {
+    in property <string> title: "Emulator Not Found";
+    in property <string> message;
+
+    callback open-emulators();
+    callback close();
+
+    background: #030710c8;
+
+    TouchArea {
+        clicked => { root.close(); }
+    }
+
+    Rectangle {
+        width: 440px;
+        height: 230px;
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+        border-radius: 18px;
+        background: #0b1426f5;
+        border-width: 1px;
+        border-color: #ffffff26;
+
+        TouchArea {}
+
+        VerticalLayout {
+            padding: 24px;
+            spacing: 14px;
+            alignment: space-between;
+
+            HorizontalLayout {
+                spacing: 12px;
+                VerticalLayout {
+                    alignment: center;
+                    Image {
+                        source: @image-url("../icons/alert.svg");
+                        width: 26px;
+                        height: 26px;
+                        colorize: Theme.accent-blue;
+                    }
+                }
+                Text {
+                    text: title;
+                    font-size: 19px;
+                    font-weight: 700;
+                    color: Theme.text-primary;
+                    vertical-alignment: center;
+                }
+            }
+
+            Text {
+                text: message;
+                font-size: 14px;
+                color: Theme.text-secondary;
+                wrap: word-wrap;
+            }
+
+            HorizontalLayout {
+                spacing: 12px;
+                alignment: end;
+
+                GlassCard {
+                    width: 100px;
+                    height: 38px;
+                    corner-radius: 19px;
+                    interactive: true;
+                    clicked => { root.close(); }
+                    Text {
+                        text: "Dismiss";
+                        font-size: 13px;
+                        font-weight: 600;
+                        color: Theme.text-primary;
+                        horizontal-alignment: center;
+                        vertical-alignment: center;
+                    }
+                }
+
+                Rectangle {
+                    width: 148px;
+                    height: 38px;
+                    border-radius: 19px;
+                    background: Theme.play-fill;
+                    Text {
+                        text: "Open Emulators";
+                        font-size: 13px;
+                        font-weight: 700;
+                        color: Theme.play-text;
+                        horizontal-alignment: center;
+                        vertical-alignment: center;
+                    }
+                    TouchArea {
+                        mouse-cursor: pointer;
+                        clicked => { root.open-emulators(); }
+                    }
+                }
+            }
+        }
+    }
+}
+
+export component QuickSettingsDrawer inherits Rectangle {
+    in property <bool> open: false;
+    in property <bool> controller-connected: false;
+    in property <string> controller-name: "No Controller";
+
+    callback navigate(ActiveScreen);
+    callback rescan-folders();
+    callback close();
+
+    visible: open;
+    background: open ? #03071099 : transparent;
+
+    TouchArea {
+        clicked => { root.close(); }
+    }
+
+    drawer := Rectangle {
+        x: open ? parent.width - self.width : parent.width;
+        y: 0;
+        width: 340px;
+        height: parent.height;
+        background: #081020f6;
+        border-width: 1px;
+        border-color: #ffffff1f;
+
+        animate x { duration: 180ms; easing: ease-out; }
+
+        TouchArea {}
+
+        VerticalLayout {
+            padding: 26px;
+            spacing: 14px;
+
+            HorizontalLayout {
+                alignment: space-between;
+                Text {
+                    text: "Quick Settings";
+                    font-size: 20px;
+                    font-weight: 700;
+                    color: Theme.text-primary;
+                    vertical-alignment: center;
+                }
+                GlassCard {
+                    width: 34px;
+                    height: 34px;
+                    corner-radius: 17px;
+                    interactive: true;
+                    clicked => { root.close(); }
+                    Image {
+                        source: @image-url("../icons/close.svg");
+                        width: 16px;
+                        height: 16px;
+                        colorize: Theme.text-primary;
+                        horizontal-alignment: center;
+                        vertical-alignment: center;
+                    }
+                }
+            }
+
+            // Controller status card
+            GlassCard {
+                height: 64px;
+                HorizontalLayout {
+                    padding-left: 14px;
+                    padding-right: 14px;
+                    spacing: 12px;
+                    VerticalLayout {
+                        alignment: center;
+                        Image {
+                            source: @image-url("../icons/controller.svg");
+                            width: 22px;
+                            height: 22px;
+                            colorize: controller-connected ? Theme.accent-blue : Theme.text-secondary;
+                        }
+                    }
+                    VerticalLayout {
+                        alignment: center;
+                        spacing: 2px;
+                        Text {
+                            text: controller-connected ? "Controller Connected" : "No Controller";
+                            font-size: 13px;
+                            font-weight: 600;
+                            color: Theme.text-primary;
+                        }
+                        Text {
+                            text: controller-name;
+                            font-size: 12px;
+                            color: Theme.text-secondary;
+                            overflow: elide;
+                        }
+                    }
+                }
+            }
+
+            GlassCard {
+                height: 46px;
+                interactive: true;
+                clicked => {
+                    root.rescan-folders();
+                    root.close();
+                }
+                HorizontalLayout {
+                    padding-left: 14px;
+                    spacing: 12px;
+                    VerticalLayout {
+                        alignment: center;
+                        Image {
+                            source: @image-url("../icons/update.svg");
+                            width: 18px;
+                            height: 18px;
+                            colorize: Theme.text-primary;
+                        }
+                    }
+                    Text {
+                        text: "Rescan Game Folders";
+                        font-size: 14px;
+                        font-weight: 500;
+                        color: Theme.text-primary;
+                        vertical-alignment: center;
+                    }
+                }
+            }
+
+            GlassCard {
+                height: 46px;
+                interactive: true;
+                clicked => {
+                    root.navigate(ActiveScreen.emulators);
+                    root.close();
+                }
+                HorizontalLayout {
+                    padding-left: 14px;
+                    spacing: 12px;
+                    VerticalLayout {
+                        alignment: center;
+                        Image {
+                            source: @image-url("../icons/settings.svg");
+                            width: 18px;
+                            height: 18px;
+                            colorize: Theme.text-primary;
+                        }
+                    }
+                    Text {
+                        text: "Emulators & Folders";
+                        font-size: 14px;
+                        font-weight: 500;
+                        color: Theme.text-primary;
+                        vertical-alignment: center;
+                    }
+                }
+            }
+
+            GlassCard {
+                height: 46px;
+                interactive: true;
+                clicked => {
+                    root.navigate(ActiveScreen.library);
+                    root.close();
+                }
+                HorizontalLayout {
+                    padding-left: 14px;
+                    spacing: 12px;
+                    VerticalLayout {
+                        alignment: center;
+                        Image {
+                            source: @image-url("../icons/library.svg");
+                            width: 18px;
+                            height: 18px;
+                            colorize: Theme.text-primary;
+                        }
+                    }
+                    Text {
+                        text: "Open Full Library";
+                        font-size: 14px;
+                        font-weight: 500;
+                        color: Theme.text-primary;
+                        vertical-alignment: center;
+                    }
+                }
+            }
+        }
+    }
+}
