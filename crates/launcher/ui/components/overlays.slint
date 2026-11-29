@@ -9,6 +9,7 @@ export component GameOptionsOverlay inherits Rectangle {
     callback toggle-favorite(string);
     callback save-launch-args(string, string);
     callback change-cover(string);
+    callback refresh-cover(string);
     callback remove-game(string);
     callback close();
 
@@ -147,31 +148,66 @@ export component GameOptionsOverlay inherits Rectangle {
                 }
             }
 
-            // Change cover art
-            GlassCard {
-                height: 46px;
-                interactive: true;
-                clicked => { root.change-cover(game.id); }
+            // Change / Refresh cover art
+            HorizontalLayout {
+                spacing: 8px;
 
-                HorizontalLayout {
-                    padding-left: 14px;
-                    padding-right: 14px;
-                    spacing: 12px;
-                    VerticalLayout {
-                        alignment: center;
-                        Image {
-                            source: @image-url("../icons/image.svg");
-                            width: 18px;
-                            height: 18px;
-                            colorize: Theme.text-primary;
+                GlassCard {
+                    horizontal-stretch: 1;
+                    height: 46px;
+                    interactive: true;
+                    clicked => { root.change-cover(game.id); }
+
+                    HorizontalLayout {
+                        padding-left: 14px;
+                        padding-right: 14px;
+                        spacing: 10px;
+                        VerticalLayout {
+                            alignment: center;
+                            Image {
+                                source: @image-url("../icons/image.svg");
+                                width: 18px;
+                                height: 18px;
+                                colorize: Theme.text-primary;
+                            }
+                        }
+                        Text {
+                            text: "Change Cover Art...";
+                            font-size: 13px;
+                            font-weight: 500;
+                            color: Theme.text-primary;
+                            vertical-alignment: center;
                         }
                     }
-                    Text {
-                        text: "Change Cover Art...";
-                        font-size: 14px;
-                        font-weight: 500;
-                        color: Theme.text-primary;
-                        vertical-alignment: center;
+                }
+
+                GlassCard {
+                    width: 148px;
+                    height: 46px;
+                    interactive: true;
+                    clicked => { root.refresh-cover(game.id); }
+
+                    HorizontalLayout {
+                        padding-left: 12px;
+                        padding-right: 12px;
+                        spacing: 8px;
+                        alignment: center;
+                        VerticalLayout {
+                            alignment: center;
+                            Image {
+                                source: @image-url("../icons/update.svg");
+                                width: 16px;
+                                height: 16px;
+                                colorize: Theme.accent-blue;
+                            }
+                        }
+                        Text {
+                            text: "Refresh Cover";
+                            font-size: 13px;
+                            font-weight: 500;
+                            color: Theme.accent-blue;
+                            vertical-alignment: center;
+                        }
                     }
                 }
             }

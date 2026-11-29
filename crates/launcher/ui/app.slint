@@ -139,6 +139,7 @@ export component MainWindow inherits Window {
     callback toggle-favorite(string);
     callback save-launch-args(string, string);
     callback change-cover(string);
+    callback refresh-cover(string);
     callback remove-game(string);
 
     // Navigation functions (shared by Keyboard and gilrs Gamepad)
@@ -485,6 +486,7 @@ export component MainWindow inherits Window {
         toggle-favorite(id) => { root.toggle-favorite(id); }
         save-launch-args(id, args) => { root.save-launch-args(id, args); }
         change-cover(id) => { root.change-cover(id); }
+        refresh-cover(id) => { root.refresh-cover(id); }
         remove-game(id) => { root.remove-game(id); }
         close => { root.options-open = false; }
     }

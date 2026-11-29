@@ -114,6 +114,16 @@ pub fn resolve_cover_file(
     None
 }
 
+/// Removes any cached cover image for `game_id` inside `covers_dir`.
+pub fn clear_cached_cover(covers_dir: &Path, game_id: &str) {
+    for ext in ["jpg", "jpeg", "png", "webp"] {
+        let c = covers_dir.join(format!("{game_id}.{ext}"));
+        if c.is_file() {
+            let _ = std::fs::remove_file(c);
+        }
+    }
+}
+
 pub fn rgba_to_slint_image(img: &RgbaImage) -> Image {
     let buffer = SharedPixelBuffer::<Rgba8Pixel>::clone_from_slice(
         img.as_raw(),

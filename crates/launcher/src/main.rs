@@ -374,8 +374,14 @@ fn spawn_library_scan(
                 )
                 .is_some();
                 if !already_has_local
-                    && cover_fetcher::fetch_cover_for_game(&game.title, &game.id, &covers_dir)
-                        .is_some()
+                    && !cover_fetcher::should_skip_online_lookup(&game.title, &game.rom_path)
+                    && cover_fetcher::fetch_cover_for_game(
+                        &game.title,
+                        &game.rom_path,
+                        &game.id,
+                        &covers_dir,
+                    )
+                    .is_some()
                 {
                     fetched_any = true;
                 }
@@ -990,6 +996,33 @@ fn main() -> Result<(), slint::PlatformError> {
     {
         let weak = window.as_weak();
         let state_arc = state.clone();
+        window.on_refresh_cover(move |id| {
+            let id_str = id.to_string();
+            let covers_dir = default_data_dir().join("covers");
+            artwork::clear_cached_cover(&covers_dir, &id_str);
+
+            let Ok(mut st) = state_arc.lock() else { return };
+            let db_path = st.db_path.clone();
+            let showing_demo = st.showing_demo;
+            if let Some(g) = st.games.iter_mut().find(|g| g.id == id_str) {
+                g.cover_path = None;
+                if !showing_demo {
+                    if let Ok(db) = LibraryDb::open(&db_path) {
+                        let _ = db.set_cover_path(&id_str, None);
+                    }
+                }
+                let updated_item = game_to_item(g);
+                if let Some(win) = weak.upgrade() {
+                    win.set_options_game(updated_item);
+                    sync_ui_from_state(&win, &st);
+                }
+            }
+            show_timed_toast(weak.clone(), "Cached cover art cleared".to_string());
+        });
+    }
+    {
+        let weak = window.as_weak();
+        let state_arc = state.clone();
         window.on_save_launch_args(move |id, args| {
             let id_str = id.to_string();
             let args_opt = (!args.trim().is_empty()).then(|| args.trim().to_string());
@@ -1041,6 +1074,33 @@ fn main() -> Result<(), slint::PlatformError> {
                     sync_ui_from_state(&win, &st);
                 }
             }
+        });
+    }
+    {
+        let weak = window.as_weak();
+        let state_arc = state.clone();
+        window.on_refresh_cover(move |id| {
+            let id_str = id.to_string();
+            let covers_dir = default_data_dir().join("covers");
+            artwork::clear_cached_cover(&covers_dir, &id_str);
+
+            let Ok(mut st) = state_arc.lock() else { return };
+            let db_path = st.db_path.clone();
+            let showing_demo = st.showing_demo;
+            if let Some(g) = st.games.iter_mut().find(|g| g.id == id_str) {
+                g.cover_path = None;
+                if !showing_demo {
+                    if let Ok(db) = LibraryDb::open(&db_path) {
+                        let _ = db.set_cover_path(&id_str, None);
+                    }
+                }
+                let updated_item = game_to_item(g);
+                if let Some(win) = weak.upgrade() {
+                    win.set_options_game(updated_item);
+                    sync_ui_from_state(&win, &st);
+                }
+            }
+            show_timed_toast(weak.clone(), "Cached cover art cleared".to_string());
         });
     }
     {
