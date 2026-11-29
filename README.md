@@ -55,28 +55,13 @@ UniEmu puts your **PS4, PS5, Xbox 360, Xbox One, and Xbox Series** game librarie
 
 ---
 
-## Install & Build
+## Download & Install
 
-### Windows Installer / Portable
-Download **`UniEmu-Setup.exe`** or **`UniEmu-portable.zip`** from **[Releases](https://github.com/jojin1709/uniemu/releases/latest)**.
+1. Download **`UniEmu-Setup.exe`** (Windows installer) or **`UniEmu-portable.zip`** (portable) from **[GitHub Releases](https://github.com/jojin1709/uniemu/releases/latest)**.
+2. Run `UniEmu-Setup.exe` (if Windows SmartScreen prompts for new unsigned apps, click **More info → Run anyway**).
+3. Launch **UniEmu**, add your game folders and external emulator executables, and press **Play**.
 
-> Windows may show a SmartScreen warning for new unsigned apps. Click **More info**, then **Run anyway**.
-
-### Build from Source
-
-```powershell
-git clone https://github.com/jojin1709/uniemu.git
-cd uniemu
-
-# Run in debug mode
-cargo run -p launcher
-
-# Run all workspace tests
-cargo test --workspace
-
-# Package Windows Setup.exe + Portable .zip into dist/
-powershell -ExecutionPolicy Bypass -File .\scripts\package.ps1
-```
+> **System Requirements:** Windows 10 or 11 (64-bit), plus a Vulkan-capable GPU for external emulators.
 
 ---
 
