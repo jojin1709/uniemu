@@ -16,6 +16,7 @@ chrono.workspace = true
 gilrs.workspace = true
 rfd.workspace = true
 image.workspace = true
+sysinfo.workspace = true
 thiserror.workspace = true
 
 [build-dependencies]

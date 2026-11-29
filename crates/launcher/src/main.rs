@@ -2,6 +2,7 @@
 
 mod artwork;
 mod gamepad;
+mod sysdiag;
 
 use chrono::{Local, Utc};
 use emu_core::{CoreError, Game, LaunchConfig};
@@ -392,6 +393,23 @@ fn main() -> Result<(), slint::PlatformError> {
 
     // Start gilrs gamepad listener
     gamepad::spawn_gamepad_listener(window.as_weak(), controller_enabled, deadzone);
+
+    // Collect CPU, RAM, GPU, and Vulkan diagnostics in the background
+    {
+        let weak = window.as_weak();
+        thread::spawn(move || {
+            let diag = sysdiag::SystemDiagnostics::collect();
+            let _ = slint::invoke_from_event_loop(move || {
+                if let Some(win) = weak.upgrade() {
+                    win.set_diag_cpu(diag.cpu_model.into());
+                    win.set_diag_ram(diag.ram_label.into());
+                    win.set_diag_ram_ok(diag.ram_ok);
+                    win.set_diag_gpu(diag.gpu_name.into());
+                    win.set_diag_vulkan(diag.vulkan_available);
+                }
+            });
+        });
+    }
 
     // Home game selection updates blurred background
     {

@@ -487,6 +487,35 @@ export component QuickSettingsDrawer inherits Rectangle {
                     }
                 }
             }
+
+            GlassCard {
+                height: 46px;
+                interactive: true;
+                clicked => {
+                    root.navigate(ActiveScreen.about);
+                    root.close();
+                }
+                HorizontalLayout {
+                    padding-left: 14px;
+                    spacing: 12px;
+                    VerticalLayout {
+                        alignment: center;
+                        Image {
+                            source: @image-url("../icons/alert.svg");
+                            width: 18px;
+                            height: 18px;
+                            colorize: Theme.accent-blue;
+                        }
+                    }
+                    Text {
+                        text: "System Diagnostics & About";
+                        font-size: 14px;
+                        font-weight: 500;
+                        color: Theme.text-primary;
+                        vertical-alignment: center;
+                    }
+                }
+            }
         }
     }
 }

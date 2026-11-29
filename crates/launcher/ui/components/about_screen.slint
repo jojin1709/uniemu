@@ -3,6 +3,12 @@ import { Theme } from "../theme.slint";
 import { AboutSlint, ScrollView } from "std-widgets.slint";
 
 export component AboutScreen inherits Rectangle {
+    in property <string> diag-cpu: "Detecting...";
+    in property <string> diag-ram: "—";
+    in property <bool> diag-ram-ok: true;
+    in property <string> diag-gpu: "Detecting...";
+    in property <bool> diag-vulkan: true;
+
     callback back();
 
     width: 100%;
@@ -55,6 +61,81 @@ export component AboutScreen inherits Rectangle {
                         color: Theme.text-primary;
                         horizontal-alignment: center;
                         vertical-alignment: center;
+                    }
+                }
+            }
+
+            Rectangle {
+                border-radius: Theme.radius-tile;
+                background: Theme.glass-bg;
+                border-width: 1px;
+                border-color: Theme.glass-border;
+
+                VerticalLayout {
+                    padding: 24px;
+                    spacing: 12px;
+
+                    Text {
+                        text: "System Diagnostics";
+                        font-size: 17px;
+                        font-weight: 600;
+                        color: Theme.text-primary;
+                    }
+
+                    HorizontalLayout {
+                        spacing: 12px;
+                        Text { text: "CPU"; width: 110px; font-size: 13px; color: Theme.text-muted; }
+                        Text { horizontal-stretch: 1; text: diag-cpu; font-size: 13px; font-weight: 500; color: Theme.text-primary; overflow: elide; }
+                    }
+
+                    HorizontalLayout {
+                        spacing: 12px;
+                        Text { text: "Primary GPU"; width: 110px; font-size: 13px; color: Theme.text-muted; }
+                        Text { horizontal-stretch: 1; text: diag-gpu; font-size: 13px; font-weight: 500; color: Theme.text-primary; overflow: elide; }
+                    }
+
+                    HorizontalLayout {
+                        spacing: 12px;
+                        Text { text: "Memory"; width: 110px; font-size: 13px; color: Theme.text-muted; vertical-alignment: center; }
+                        Text { horizontal-stretch: 1; text: diag-ram; font-size: 13px; font-weight: 500; color: Theme.text-primary; vertical-alignment: center; }
+                        Rectangle {
+                            height: 22px;
+                            width: ram-badge.preferred-width + 16px;
+                            border-radius: 11px;
+                            background: diag-ram-ok ? #22c55e22 : #f59e0b22;
+                            border-width: 1px;
+                            border-color: diag-ram-ok ? #22c55e66 : #f59e0b66;
+                            ram-badge := Text {
+                                text: diag-ram-ok ? "16 GB+ Ready" : "Under 16 GB (Limited)";
+                                font-size: 11px;
+                                font-weight: 600;
+                                color: diag-ram-ok ? #4ade80 : #fbbf24;
+                                horizontal-alignment: center;
+                                vertical-alignment: center;
+                            }
+                        }
+                    }
+
+                    HorizontalLayout {
+                        spacing: 12px;
+                        Text { text: "Vulkan API"; width: 110px; font-size: 13px; color: Theme.text-muted; vertical-alignment: center; }
+                        Text { horizontal-stretch: 1; text: diag-vulkan ? "vulkan-1.dll detected" : "vulkan-1.dll not found"; font-size: 13px; font-weight: 500; color: Theme.text-primary; vertical-alignment: center; }
+                        Rectangle {
+                            height: 22px;
+                            width: vk-badge.preferred-width + 16px;
+                            border-radius: 11px;
+                            background: diag-vulkan ? #22c55e22 : #f59e0b22;
+                            border-width: 1px;
+                            border-color: diag-vulkan ? #22c55e66 : #f59e0b66;
+                            vk-badge := Text {
+                                text: diag-vulkan ? "Vulkan Ready" : "Missing for PS4/PS5";
+                                font-size: 11px;
+                                font-weight: 600;
+                                color: diag-vulkan ? #4ade80 : #fbbf24;
+                                horizontal-alignment: center;
+                                vertical-alignment: center;
+                            }
+                        }
                     }
                 }
             }

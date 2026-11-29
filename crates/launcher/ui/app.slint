@@ -4,6 +4,7 @@ import { TopBar } from "components/top_bar.slint";
 import { HomeScreen } from "components/home_screen.slint";
 import { LibraryScreen } from "components/library_screen.slint";
 import { EmulatorsScreen } from "components/emulators_screen.slint";
+import { AboutScreen } from "components/about_screen.slint";
 import { GameOptionsOverlay, ErrorDialogOverlay, QuickSettingsDrawer } from "components/overlays.slint";
 
 component ButtonHint inherits HorizontalLayout {
@@ -87,6 +88,13 @@ export component MainWindow inherits Window {
     in property <string> controller-name: "No Controller";
     in property <image> active-background;
     in-out property <string> toast-message: "";
+
+    // System diagnostics
+    in-out property <string> diag-cpu: "Detecting...";
+    in-out property <string> diag-ram: "—";
+    in-out property <bool> diag-ram-ok: true;
+    in-out property <string> diag-gpu: "Detecting...";
+    in-out property <bool> diag-vulkan: true;
 
     // Callbacks handled in Rust
     callback select-home-game(int);
@@ -369,6 +377,17 @@ export component MainWindow inherits Window {
                     remove-game-folder(p) => { root.remove-game-folder(p); }
                     rescan-folders => { root.rescan-folders(); }
                     go-back => { root.active-screen = ActiveScreen.home; }
+                }
+
+                if active-screen == ActiveScreen.about: AboutScreen {
+                    width: 100%;
+                    height: 100%;
+                    diag-cpu: root.diag-cpu;
+                    diag-ram: root.diag-ram;
+                    diag-ram-ok: root.diag-ram-ok;
+                    diag-gpu: root.diag-gpu;
+                    diag-vulkan: root.diag-vulkan;
+                    back => { root.active-screen = ActiveScreen.home; }
                 }
 
                 if active-screen == ActiveScreen.media || active-screen == ActiveScreen.downloads || active-screen == ActiveScreen.store: Rectangle {
