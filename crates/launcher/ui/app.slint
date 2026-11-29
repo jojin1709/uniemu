@@ -106,11 +106,13 @@ export component MainWindow inherits Window {
     callback open-library();
     callback navigate(ActiveScreen);
     callback open-search();
+    callback toggle-fullscreen();
     callback show-toast(string);
 
     // Emulators & Folders callbacks
     callback browse-emulator(string);
     callback download-emulator(string);
+    callback launch-emulator(string);
     callback save-emulator-args(string, string);
     callback apply-emulator-preset(string);
     callback add-game-folder();
@@ -219,7 +221,7 @@ export component MainWindow inherits Window {
             } else if (home-focus-zone == HomeFocusZone.dock) {
                 if (home-dock-index == 0) { root.open-library(); }
                 else if (home-dock-index == 1) { root.navigate(ActiveScreen.emulators); }
-                else if (home-dock-index == 2) { root.navigate(ActiveScreen.downloads); }
+                else if (home-dock-index == 2) { root.navigate(ActiveScreen.about); }
             }
         }
     }
@@ -301,6 +303,9 @@ export component MainWindow inherits Window {
             } else if (event.text == Key.Tab) {
                 root.nav-options();
                 return accept;
+            } else if (event.text == Key.F11) {
+                root.toggle-fullscreen();
+                return accept;
             }
             return reject;
         }
@@ -378,6 +383,7 @@ export component MainWindow inherits Window {
                     download-status: root.download-status;
                     browse-emulator(id) => { root.browse-emulator(id); }
                     download-emulator(id) => { root.download-emulator(id); }
+                    launch-emulator(id) => { root.launch-emulator(id); }
                     save-emulator-args(id, args) => { root.save-emulator-args(id, args); }
                     apply-emulator-preset(id) => { root.apply-emulator-preset(id); }
                     add-game-folder => { root.add-game-folder(); }

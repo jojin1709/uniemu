@@ -12,6 +12,7 @@ export component EmulatorsScreen inherits Rectangle {
 
     callback browse-emulator(string);
     callback download-emulator(string);
+    callback launch-emulator(string);
     callback save-emulator-args(string, string);
     callback apply-emulator-preset(string);
     callback add-game-folder();
@@ -242,6 +243,26 @@ export component EmulatorsScreen inherits Rectangle {
                                         alignment: center;
                                         HorizontalLayout {
                                             spacing: 8px;
+
+                                            if emu.installed: Rectangle {
+                                                width: 78px;
+                                                height: 36px;
+                                                border-radius: 18px;
+                                                background: open-emu-ta.has-hover ? #7ab6ff : Theme.accent-blue;
+
+                                                open-emu-ta := TouchArea {
+                                                    mouse-cursor: pointer;
+                                                    clicked => { root.launch-emulator(emu.id); }
+                                                }
+                                                Text {
+                                                    text: "Open";
+                                                    font-size: 13px;
+                                                    font-weight: 700;
+                                                    color: #050a14;
+                                                    horizontal-alignment: center;
+                                                    vertical-alignment: center;
+                                                }
+                                            }
 
                                             if emu.can_download: GlassCard {
                                                 width: downloading-emu-id == emu.id ? 132px : 108px;

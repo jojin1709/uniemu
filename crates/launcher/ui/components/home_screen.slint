@@ -45,11 +45,12 @@ export component HomeScreen inherits Rectangle {
         padding-right: 56px;
         padding-top: 8px;
         padding-bottom: 24px;
-        spacing: 18px;
+        spacing: 20px;
+        alignment: start;
 
         // 1. Horizontal row of game tiles + trailing Library grid tile
         Rectangle {
-            height: 196px;
+            height: 204px;
             clip: true;
 
             HorizontalLayout {
@@ -187,12 +188,14 @@ export component HomeScreen inherits Rectangle {
                             alignment: center;
                             spacing: 8px;
 
-                            Image {
-                                source: @image-url("../icons/grid.svg");
-                                width: is-selected ? 38px : 28px;
-                                height: is-selected ? 38px : 28px;
-                                colorize: #ffffffdd;
-                                horizontal-alignment: center;
+                            HorizontalLayout {
+                                alignment: center;
+                                Image {
+                                    source: @image-url("../icons/grid.svg");
+                                    width: is-selected ? 38px : 28px;
+                                    height: is-selected ? 38px : 28px;
+                                    colorize: #ffffffdd;
+                                }
                             }
 
                             if is-selected: Text {
@@ -436,7 +439,7 @@ export component HomeScreen inherits Rectangle {
             }
         }
 
-        // 4. Dock row of glass tiles: Library, Emulators, Downloads
+        // 4. Dock row of glass tiles: Library, Emulators, System
         HorizontalLayout {
             padding-top: 2px;
             spacing: 14px;
@@ -507,7 +510,7 @@ export component HomeScreen inherits Rectangle {
                 height: 62px;
                 interactive: true;
                 focused: focus-zone == HomeFocusZone.dock && dock-index == 2;
-                clicked => { root.navigate(ActiveScreen.downloads); }
+                clicked => { root.navigate(ActiveScreen.about); }
 
                 HorizontalLayout {
                     padding-left: 18px;
@@ -516,14 +519,14 @@ export component HomeScreen inherits Rectangle {
                     VerticalLayout {
                         alignment: center;
                         Image {
-                            source: @image-url("../icons/downloads.svg");
+                            source: @image-url("../icons/settings.svg");
                             width: 22px;
                             height: 22px;
                             colorize: #ffffffdd;
                         }
                     }
                     Text {
-                        text: "Downloads";
+                        text: "System";
                         font-size: 14px;
                         font-weight: 500;
                         color: Theme.text-primary;

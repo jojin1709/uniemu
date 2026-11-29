@@ -457,6 +457,15 @@ fn main() -> Result<(), slint::PlatformError> {
             }
         });
     }
+    {
+        let weak = window.as_weak();
+        window.on_toggle_fullscreen(move || {
+            if let Some(win) = weak.upgrade() {
+                let fs = win.window().is_fullscreen();
+                win.window().set_fullscreen(!fs);
+            }
+        });
+    }
 
     // Play game callback
     {
@@ -555,6 +564,34 @@ fn main() -> Result<(), slint::PlatformError> {
                     win.set_options_game(item);
                     win.set_options_open(true);
                 }
+            }
+        });
+    }
+
+    // Launch an emulator directly (without a game)
+    {
+        let weak = window.as_weak();
+        let state_arc = state.clone();
+        window.on_launch_emulator(move |emu_id| {
+            let id_str = emu_id.to_string();
+            let (emu_name, exe_opt) = {
+                let Ok(st) = state_arc.lock() else { return };
+                match st.settings.emulators.iter().find(|e| e.id == id_str) {
+                    Some(e) => (e.name.clone(), e.executable.clone()),
+                    None => return,
+                }
+            };
+            let Some(exe) = exe_opt.filter(|p| p.is_file()) else {
+                show_timed_toast(weak.clone(), format!("{emu_name} executable not found"));
+                return;
+            };
+            let mut cmd = std::process::Command::new(&exe);
+            if let Some(parent) = exe.parent() {
+                cmd.current_dir(parent);
+            }
+            match cmd.spawn() {
+                Ok(_) => show_timed_toast(weak.clone(), format!("Opening {emu_name}...")),
+                Err(err) => show_timed_toast(weak.clone(), format!("Failed to open {emu_name}: {err}")),
             }
         });
     }
