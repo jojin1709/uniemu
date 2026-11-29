@@ -37,7 +37,27 @@ pub fn is_valid_library_path(path: &Path) -> bool {
     if is_bin {
         return has_matching_cue(path);
     }
+    let is_elf = path
+        .extension()
+        .and_then(|e| e.to_str())
+        .is_some_and(|e| e.eq_ignore_ascii_case("elf"));
+    if is_elf && path.is_file() {
+        return is_valid_ps4_elf(path);
+    }
     true
+}
+
+/// Returns `true` if `path` is an ELF binary with `EI_OSABI == 0x09` (FreeBSD/OrbisOS userland).
+pub fn is_valid_ps4_elf(path: &Path) -> bool {
+    use std::io::Read;
+    let Ok(mut file) = fs::File::open(path) else {
+        return false;
+    };
+    let mut header = [0u8; 8];
+    if file.read_exact(&mut header).is_err() {
+        return false;
+    }
+    &header[0..4] == b"\x7fELF" && header[7] == 0x09
 }
 
 /// A game discovered by scanning a folder on disk.
@@ -284,7 +304,8 @@ pub fn parse_title_from_param_sfo(path: &Path) -> Option<String> {
 }
 
 /// Returns `true` if `path` has one of the supported game extensions.
-/// Standalone `.bin` files are ignored unless a matching `.cue` file exists alongside them.
+/// Standalone `.bin` files are ignored unless a matching `.cue` file exists alongside them,
+/// and standalone `.elf` files must target OrbisOS (`EI_OSABI == 0x09`).
 pub fn is_supported_rom(path: &Path) -> bool {
     let Some(ext) = path.extension().and_then(|e| e.to_str()).map(|e| e.to_ascii_lowercase()) else {
         return false;
@@ -294,6 +315,9 @@ pub fn is_supported_rom(path: &Path) -> bool {
     }
     if ext == "bin" {
         return has_matching_cue(path);
+    }
+    if ext == "elf" {
+        return is_valid_ps4_elf(path);
     }
     true
 }
@@ -547,6 +571,23 @@ mod tests {
         let scanned = scan_folders(&[dir.path().to_path_buf()]);
         assert_eq!(scanned.len(), 1);
         assert_eq!(scanned[0].title, "DiscGame");
+        assert_eq!(scanned[0].console, Console::Ps4);
+    }
+
+    #[test]
+    fn ignores_kernel_payload_elf_and_accepts_orbisos_elf() {
+        let dir = tempdir().expect("create tempdir");
+        let ps4 = dir.path().join("PS4");
+        fs::create_dir_all(&ps4).expect("mkdir");
+
+        // Kernel/generic ELF (EI_OSABI = 0x00) -> ignored
+        fs::write(ps4.join("KernelPayload.elf"), b"\x7fELF\x02\x01\x01\x00").expect("write");
+        // OrbisOS userland ELF (EI_OSABI = 0x09) -> accepted
+        fs::write(ps4.join("HomebrewApp.elf"), b"\x7fELF\x02\x01\x01\x09").expect("write");
+
+        let scanned = scan_folders(&[dir.path().to_path_buf()]);
+        assert_eq!(scanned.len(), 1);
+        assert_eq!(scanned[0].title, "HomebrewApp");
         assert_eq!(scanned[0].console, Console::Ps4);
     }
 }

@@ -156,51 +156,20 @@ pub fn open_releases_page(url: &str) {
     let _ = std::process::Command::new("xdg-open").arg(url).spawn();
 }
 
-/// Downloads an open-source PS4 homebrew `.elf` sample into
-/// `<homebrew_dir>/PS4/XAVATAR_Homebrew.elf` so first-time users can test
-/// without needing to unpack a `.pkg` file.
-pub fn download_homebrew_demo(homebrew_dir: &std::path::Path) -> Result<PathBuf, String> {
-    #[cfg(not(target_os = "windows"))]
-    {
-        let _ = homebrew_dir;
-        Err("Homebrew auto-download is only supported on Windows".to_string())
+/// Cleans up previously downloaded unbootable homebrew test files
+/// (`XAVATAR_Homebrew.elf`, `OpenOrbis_Hello_World.pkg`) from `<homebrew_dir>`.
+pub fn cleanup_broken_homebrew(homebrew_dir: &std::path::Path) {
+    let ps4_dir = homebrew_dir.join("PS4");
+    for name in ["XAVATAR_Homebrew.elf", "OpenOrbis_Hello_World.pkg"] {
+        let p = ps4_dir.join(name);
+        if p.is_file() {
+            let _ = std::fs::remove_file(p);
+        }
     }
-
-    #[cfg(target_os = "windows")]
-    {
-        use std::os::windows::process::CommandExt;
-        const CREATE_NO_WINDOW: u32 = 0x0800_0000;
-
-        let ps4_dir = homebrew_dir.join("PS4");
-        std::fs::create_dir_all(&ps4_dir).map_err(|e| e.to_string())?;
-        // Remove any previously downloaded raw .pkg sample that shadPS4 v0.21+ cannot boot directly.
-        let old_pkg = ps4_dir.join("OpenOrbis_Hello_World.pkg");
-        if old_pkg.is_file() {
-            let _ = std::fs::remove_file(&old_pkg);
-        }
-
-        let dest = ps4_dir.join("XAVATAR_Homebrew.elf");
-        let dest_str = dest.to_string_lossy().replace('\'', "''");
-
-        let api_url = "https://api.github.com/repos/h5d7r/XAVATAR/releases/latest";
-        let ps = format!(
-            "[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12; \
-             $r = Invoke-RestMethod -Uri '{api_url}' -Headers @{{'User-Agent'='UniEmu'}} -TimeoutSec 20; \
-             $a = $r.assets | Where-Object {{ $_.name -eq 'XAVATAR.elf' }} | Select-Object -First 1; \
-             if (-not $a) {{ $a = $r.assets | Where-Object {{ $_.name -match '\\.elf$' }} | Select-Object -First 1 }}; \
-             if (-not $a) {{ throw 'No .elf asset found' }}; \
-             Invoke-WebRequest -Uri $a.browser_download_url -OutFile '{dest_str}' -Headers @{{'User-Agent'='UniEmu'}} -UseBasicParsing"
-        );
-
-        let out = std::process::Command::new("powershell")
-            .args(["-NoProfile", "-NonInteractive", "-Command", &ps])
-            .creation_flags(CREATE_NO_WINDOW)
-            .output()
-            .map_err(|e| e.to_string())?;
-
-        if !out.status.success() || !dest.is_file() {
-            return Err("Failed to download homebrew .elf sample".to_string());
-        }
-        Ok(dest)
+    if ps4_dir.is_dir() && ps4_dir.read_dir().is_ok_and(|mut d| d.next().is_none()) {
+        let _ = std::fs::remove_dir(&ps4_dir);
+    }
+    if homebrew_dir.is_dir() && homebrew_dir.read_dir().is_ok_and(|mut d| d.next().is_none()) {
+        let _ = std::fs::remove_dir(homebrew_dir);
     }
 }

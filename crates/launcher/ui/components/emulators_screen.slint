@@ -9,7 +9,6 @@ export component EmulatorsScreen inherits Rectangle {
     in property <bool> scanning: false;
     in property <string> downloading-emu-id: "";
     in property <string> download-status: "";
-    in property <bool> downloading-homebrew: false;
 
     callback browse-emulator(string);
     callback download-emulator(string);
@@ -19,7 +18,7 @@ export component EmulatorsScreen inherits Rectangle {
     callback add-game-folder();
     callback remove-game-folder(string);
     callback rescan-folders();
-    callback download-homebrew-demo();
+    callback open-url(string);
     callback clear-all-games();
     callback go-back();
 
@@ -503,33 +502,73 @@ export component EmulatorsScreen inherits Rectangle {
                 }
 
                 GlassCard {
-                    height: 40px;
                     corner-radius: 12px;
-                    interactive: !downloading-homebrew;
-                    clicked => {
-                        if (!downloading-homebrew) {
-                            root.download-homebrew-demo();
-                        }
-                    }
-
-                    HorizontalLayout {
-                        alignment: center;
+                    VerticalLayout {
+                        padding: 14px;
                         spacing: 8px;
-                        VerticalLayout {
-                            alignment: center;
-                            Image {
-                                source: @image-url("../icons/downloads.svg");
-                                width: 15px;
-                                height: 15px;
-                                colorize: Theme.accent-blue;
-                            }
+
+                        Text {
+                            text: "GAME & HOMEBREW GUIDE";
+                            font-size: 11px;
+                            font-weight: 700;
+                            color: Theme.accent-blue;
+                            letter-spacing: 1.0px;
                         }
                         Text {
-                            text: downloading-homebrew ? "Downloading Homebrew..." : "Download Homebrew Test";
-                            font-size: 13px;
-                            font-weight: 600;
-                            color: Theme.accent-blue;
-                            vertical-alignment: center;
+                            text: "• PS4 (shadPS4): Unpacked folder with eboot.bin + sce_sys/ (or compile OpenOrbis samples / unpack owned backups).";
+                            font-size: 11px;
+                            color: Theme.text-secondary;
+                            wrap: word-wrap;
+                        }
+                        Text {
+                            text: "• PS5 (KytyPS5): Unpacked folder with eboot.bin + sce_sys/param.json (Experimental).";
+                            font-size: 11px;
+                            color: Theme.text-secondary;
+                            wrap: word-wrap;
+                        }
+                        Text {
+                            text: "• Xbox 360 (Xenia Canary): .iso, .xex, or unpacked default.xex folder (LibXenon homebrew or owned discs).";
+                            font-size: 11px;
+                            color: Theme.text-secondary;
+                            wrap: word-wrap;
+                        }
+
+                        HorizontalLayout {
+                            spacing: 8px;
+                            padding-top: 2px;
+                            alignment: start;
+
+                            GlassCard {
+                                height: 28px;
+                                width: oo-txt.preferred-width + 20px;
+                                corner-radius: 14px;
+                                interactive: true;
+                                clicked => { root.open-url("https://github.com/OpenOrbis/OpenOrbis-PS4-Toolchain"); }
+                                oo-txt := Text {
+                                    text: "OpenOrbis Toolchain";
+                                    font-size: 11px;
+                                    font-weight: 600;
+                                    color: Theme.accent-blue;
+                                    horizontal-alignment: center;
+                                    vertical-alignment: center;
+                                }
+                            }
+
+                            GlassCard {
+                                height: 28px;
+                                width: lx-txt.preferred-width + 20px;
+                                corner-radius: 14px;
+                                interactive: true;
+                                clicked => { root.open-url("https://github.com/Free60Project/libxenon"); }
+                                lx-txt := Text {
+                                    text: "LibXenon (360)";
+                                    font-size: 11px;
+                                    font-weight: 600;
+                                    color: Theme.accent-blue;
+                                    horizontal-alignment: center;
+                                    vertical-alignment: center;
+                                }
+                            }
                         }
                     }
                 }
