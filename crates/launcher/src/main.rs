@@ -651,6 +651,9 @@ fn main() -> Result<(), slint::PlatformError> {
                 return;
             };
             let mut cmd = std::process::Command::new(&exe);
+            if id_str == "shadps4" {
+                cmd.arg("-b");
+            }
             if let Some(parent) = exe.parent() {
                 cmd.current_dir(parent);
             }
