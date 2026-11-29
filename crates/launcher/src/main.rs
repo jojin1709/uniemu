@@ -812,6 +812,49 @@ fn main() -> Result<(), slint::PlatformError> {
     {
         let weak = window.as_weak();
         let state_arc = state.clone();
+        window.on_download_homebrew_demo(move || {
+            let homebrew_dir = default_data_dir().join("homebrew");
+            if let Some(win) = weak.upgrade() {
+                win.set_downloading_homebrew(true);
+            }
+            let weak_bg = weak.clone();
+            let state_bg = state_arc.clone();
+            thread::spawn(move || {
+                let res = emu_downloader::download_homebrew_demo(&homebrew_dir);
+                let _ = slint::invoke_from_event_loop(move || {
+                    if let Some(win) = weak_bg.upgrade() {
+                        win.set_downloading_homebrew(false);
+                    }
+                    match res {
+                        Ok(_) => {
+                            let (folders, db_path) = {
+                                let Ok(mut st) = state_bg.lock() else { return };
+                                if !st.settings.game_folders.contains(&homebrew_dir) {
+                                    st.settings.game_folders.push(homebrew_dir);
+                                }
+                                let _ = st.settings.save(&st.settings_path);
+                                if let Some(win) = weak_bg.upgrade() {
+                                    sync_ui_from_state(&win, &st);
+                                }
+                                (st.settings.game_folders.clone(), st.db_path.clone())
+                            };
+                            spawn_library_scan(state_bg, weak_bg.clone(), folders, db_path, true);
+                            show_timed_toast(
+                                weak_bg,
+                                "Homebrew test downloaded and added to library".to_string(),
+                            );
+                        }
+                        Err(err) => {
+                            show_timed_toast(weak_bg, format!("Homebrew download failed: {err}"));
+                        }
+                    }
+                });
+            });
+        });
+    }
+    {
+        let weak = window.as_weak();
+        let state_arc = state.clone();
         window.on_rescan_folders(move || {
             let (folders, db_path, demo_if_empty) = {
                 let Ok(st) = state_arc.lock() else { return };

@@ -98,6 +98,7 @@ export component MainWindow inherits Window {
     in-out property <bool> diag-vulkan: true;
     in-out property <string> downloading-emu-id: "";
     in-out property <string> download-status: "";
+    in-out property <bool> downloading-homebrew: false;
     in-out property <string> app-version: "0.1.0";
     in-out property <string> update-latest-tag: "";
     in-out property <string> update-status: "Up to date";
@@ -123,6 +124,7 @@ export component MainWindow inherits Window {
     callback add-game-folder();
     callback remove-game-folder(string);
     callback rescan-folders();
+    callback download-homebrew-demo();
     callback clear-all-games();
     callback open-data-folder();
     callback reset-app-data();
@@ -389,6 +391,7 @@ export component MainWindow inherits Window {
                     scanning: root.scanning;
                     downloading-emu-id: root.downloading-emu-id;
                     download-status: root.download-status;
+                    downloading-homebrew: root.downloading-homebrew;
                     browse-emulator(id) => { root.browse-emulator(id); }
                     download-emulator(id) => { root.download-emulator(id); }
                     launch-emulator(id) => { root.launch-emulator(id); }
@@ -397,6 +400,7 @@ export component MainWindow inherits Window {
                     add-game-folder => { root.add-game-folder(); }
                     remove-game-folder(p) => { root.remove-game-folder(p); }
                     rescan-folders => { root.rescan-folders(); }
+                    download-homebrew-demo => { root.download-homebrew-demo(); }
                     clear-all-games => { root.clear-all-games(); }
                     go-back => { root.active-screen = ActiveScreen.home; }
                 }
