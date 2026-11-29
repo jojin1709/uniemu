@@ -282,6 +282,8 @@ fn sync_ui_from_state(win: &MainWindow, state: &AppState) {
 
     if let Some(item) = home_items.get(selected_idx as usize).or_else(|| home_items.first()) {
         win.set_active_background(item.bg_cover.clone());
+    } else {
+        win.set_active_background(slint::Image::default());
     }
     win.set_home_games(ModelRc::from(Rc::new(VecModel::from(home_items))));
 
@@ -821,15 +823,39 @@ fn main() -> Result<(), slint::PlatformError> {
     {
         let weak = window.as_weak();
         let state_arc = state.clone();
+        window.on_clear_all_games(move || {
+            let Ok(mut st) = state_arc.lock() else { return };
+            if let Ok(db) = LibraryDb::open(&st.db_path) {
+                let _ = db.clear_all_games();
+            }
+            st.games.clear();
+            st.showing_demo = false;
+            if let Some(win) = weak.upgrade() {
+                sync_ui_from_state(&win, &st);
+            }
+            show_timed_toast(weak.clone(), "All games cleared from library".to_string());
+        });
+    }
+    {
+        let weak = window.as_weak();
+        let state_arc = state.clone();
         window.on_remove_game(move |id| {
             let id_str = id.to_string();
             let Ok(mut st) = state_arc.lock() else { return };
             if !st.showing_demo {
                 if let Ok(db) = LibraryDb::open(&st.db_path) {
                     let _ = db.remove_game(&id_str);
+                    if let Ok(updated) = db.list_games() {
+                        st.games = updated;
+                    } else {
+                        st.games.retain(|g| g.id != id_str);
+                    }
+                } else {
+                    st.games.retain(|g| g.id != id_str);
                 }
+            } else {
+                st.games.retain(|g| g.id != id_str);
             }
-            st.games.retain(|g| g.id != id_str);
             if let Some(win) = weak.upgrade() {
                 win.set_options_open(false);
                 sync_ui_from_state(&win, &st);

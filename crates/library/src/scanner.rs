@@ -4,7 +4,16 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 /// Supported game image / executable extensions (lowercase, without leading dot).
+/// Note: `.bin` is only matched when a paired `.cue` sheet exists in the same folder.
 pub const SUPPORTED_EXTENSIONS: &[&str] = &["iso", "pkg", "xex", "elf", "bin"];
+
+const IGNORED_DIRS: &[&str] = &["target", ".git", "node_modules", "appdata", "__macosx"];
+
+fn should_skip_dir(dir: &Path) -> bool {
+    dir.file_name()
+        .and_then(|n| n.to_str())
+        .is_some_and(|name| IGNORED_DIRS.iter().any(|ignored| name.eq_ignore_ascii_case(ignored)))
+}
 
 /// A game discovered by scanning a folder on disk.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -28,6 +37,10 @@ pub fn scan_folders(folders: &[PathBuf]) -> Vec<ScannedGame> {
 }
 
 fn scan_dir_recursive(dir: &Path, out: &mut Vec<ScannedGame>) {
+    if should_skip_dir(dir) {
+        return;
+    }
+
     // 1. Check if this directory itself is an unpacked PS4/PS5 or Xbox 360 game folder
     if let Some(unpacked) = detect_unpacked_game_folder(dir) {
         out.push(unpacked);
@@ -246,11 +259,47 @@ pub fn parse_title_from_param_sfo(path: &Path) -> Option<String> {
 }
 
 /// Returns `true` if `path` has one of the supported game extensions.
+/// Standalone `.bin` files are ignored unless a matching `.cue` file exists alongside them.
 pub fn is_supported_rom(path: &Path) -> bool {
-    path.extension()
-        .and_then(|e| e.to_str())
-        .map(|e| e.to_ascii_lowercase())
-        .is_some_and(|ext| SUPPORTED_EXTENSIONS.contains(&ext.as_str()))
+    let Some(ext) = path.extension().and_then(|e| e.to_str()).map(|e| e.to_ascii_lowercase()) else {
+        return false;
+    };
+    if !SUPPORTED_EXTENSIONS.contains(&ext.as_str()) {
+        return false;
+    }
+    if ext == "bin" {
+        return has_matching_cue(path);
+    }
+    true
+}
+
+fn has_matching_cue(bin_path: &Path) -> bool {
+    let Some(parent) = bin_path.parent() else {
+        return false;
+    };
+    let Some(stem) = bin_path.file_stem().and_then(|s| s.to_str()) else {
+        return false;
+    };
+    let Ok(entries) = fs::read_dir(parent) else {
+        return false;
+    };
+    for entry in entries.flatten() {
+        let p = entry.path();
+        if p.is_file() {
+            let ext_ok = p
+                .extension()
+                .and_then(|e| e.to_str())
+                .is_some_and(|e| e.eq_ignore_ascii_case("cue"));
+            let stem_ok = p
+                .file_stem()
+                .and_then(|s| s.to_str())
+                .is_some_and(|s| s.eq_ignore_ascii_case(stem));
+            if ext_ok && stem_ok {
+                return true;
+            }
+        }
+    }
+    false
 }
 
 /// Guesses the target [`Console`] from ancestor folder names first, then file extension.
@@ -282,9 +331,8 @@ pub fn guess_console(path: &Path) -> Console {
         .map(|e| e.to_ascii_lowercase())
         .as_deref()
     {
-        Some("xex") => Console::Xbox360,
-        Some("pkg") | Some("elf") => Console::Ps4,
-        Some("iso") | Some("bin") => Console::Xbox360,
+        Some("xex") | Some("iso") => Console::Xbox360,
+        Some("pkg") | Some("elf") | Some("bin") => Console::Ps4,
         _ => Console::Ps4,
     }
 }
@@ -446,5 +494,34 @@ mod tests {
         assert_eq!(scanned.len(), 1);
         assert_eq!(scanned[0].title, "Halo 3 Extracted");
         assert_eq!(scanned[0].console, Console::Xbox360);
+    }
+
+    #[test]
+    fn ignores_dev_dirs_and_standalone_bin_files() {
+        let dir = tempdir().expect("create tempdir");
+        for ignored in ["target/debug", ".git/objects", "node_modules/pkg", "AppData/Local", "__MACOSX"] {
+            let p = dir.path().join(ignored);
+            fs::create_dir_all(&p).expect("mkdir ignored");
+            fs::write(p.join("dep-graph.bin"), b"bin").expect("write bin");
+            fs::write(p.join("fake.pkg"), b"pkg").expect("write pkg");
+        }
+        fs::write(dir.path().join("standalone.bin"), b"bin").expect("write standalone bin");
+
+        let scanned = scan_folders(&[dir.path().to_path_buf()]);
+        assert!(scanned.is_empty(), "expected no games, found {scanned:?}");
+    }
+
+    #[test]
+    fn scans_bin_with_matching_cue() {
+        let dir = tempdir().expect("create tempdir");
+        let ps4 = dir.path().join("PS4");
+        fs::create_dir_all(&ps4).expect("mkdir");
+        fs::write(ps4.join("DiscGame.bin"), b"bin").expect("write bin");
+        fs::write(ps4.join("DiscGame.cue"), b"FILE \"DiscGame.bin\" BINARY").expect("write cue");
+
+        let scanned = scan_folders(&[dir.path().to_path_buf()]);
+        assert_eq!(scanned.len(), 1);
+        assert_eq!(scanned[0].title, "DiscGame");
+        assert_eq!(scanned[0].console, Console::Ps4);
     }
 }

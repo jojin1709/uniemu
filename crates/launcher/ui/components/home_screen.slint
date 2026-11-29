@@ -338,100 +338,17 @@ export component HomeScreen inherits Rectangle {
             }
         }
 
-        // 3. Row of 3 glass info cards
+        // 3. Info card row (Controller status)
         HorizontalLayout {
             padding-top: 6px;
             spacing: 14px;
             alignment: start;
 
             GlassCard {
-                width: 210px;
-                height: 68px;
-                interactive: true;
-                focused: focus-zone == HomeFocusZone.info && info-index == 0;
-                clicked => {
-                    if (display-game-idx >= 0) {
-                        root.open-options(display-game-idx);
-                    }
-                }
-
-                HorizontalLayout {
-                    padding-left: 16px;
-                    padding-right: 16px;
-                    spacing: 14px;
-
-                    VerticalLayout {
-                        alignment: center;
-                        Image {
-                            source: @image-url("../icons/update.svg");
-                            width: 22px;
-                            height: 22px;
-                            colorize: #ffffffcc;
-                        }
-                    }
-
-                    VerticalLayout {
-                        alignment: center;
-                        spacing: 2px;
-                        Text {
-                            text: "Latest update";
-                            font-size: 12px;
-                            color: Theme.text-secondary;
-                        }
-                        Text {
-                            text: current-game.latest_update;
-                            font-size: 14px;
-                            font-weight: 600;
-                            color: Theme.text-primary;
-                        }
-                    }
-                }
-            }
-
-            GlassCard {
-                width: 210px;
-                height: 68px;
-                interactive: true;
-                focused: focus-zone == HomeFocusZone.info && info-index == 1;
-
-                HorizontalLayout {
-                    padding-left: 16px;
-                    padding-right: 16px;
-                    spacing: 14px;
-
-                    VerticalLayout {
-                        alignment: center;
-                        Image {
-                            source: @image-url("../icons/trophy.svg");
-                            width: 22px;
-                            height: 22px;
-                            colorize: #ffffffcc;
-                        }
-                    }
-
-                    VerticalLayout {
-                        alignment: center;
-                        spacing: 2px;
-                        Text {
-                            text: "Achievements";
-                            font-size: 12px;
-                            color: Theme.text-secondary;
-                        }
-                        Text {
-                            text: current-game.achievements_text;
-                            font-size: 14px;
-                            font-weight: 600;
-                            color: Theme.text-primary;
-                        }
-                    }
-                }
-            }
-
-            GlassCard {
                 width: 226px;
                 height: 68px;
                 interactive: true;
-                focused: focus-zone == HomeFocusZone.info && info-index == 2;
+                focused: focus-zone == HomeFocusZone.info && info-index == 0;
                 clicked => { root.open-controller-info(); }
 
                 HorizontalLayout {
@@ -484,7 +401,7 @@ export component HomeScreen inherits Rectangle {
             }
         }
 
-        // 4. Dock row of 4 glass tiles: Library, Emulators, Downloads, Store
+        // 4. Dock row of glass tiles: Library, Emulators, Downloads
         HorizontalLayout {
             padding-top: 2px;
             spacing: 14px;
@@ -572,36 +489,6 @@ export component HomeScreen inherits Rectangle {
                     }
                     Text {
                         text: "Downloads";
-                        font-size: 14px;
-                        font-weight: 500;
-                        color: Theme.text-primary;
-                        vertical-alignment: center;
-                    }
-                }
-            }
-
-            GlassCard {
-                width: 175px;
-                height: 62px;
-                interactive: true;
-                focused: focus-zone == HomeFocusZone.dock && dock-index == 3;
-                clicked => { root.navigate(ActiveScreen.store); }
-
-                HorizontalLayout {
-                    padding-left: 18px;
-                    spacing: 14px;
-                    alignment: start;
-                    VerticalLayout {
-                        alignment: center;
-                        Image {
-                            source: @image-url("../icons/store.svg");
-                            width: 22px;
-                            height: 22px;
-                            colorize: #ffffffdd;
-                        }
-                    }
-                    Text {
-                        text: "Store";
                         font-size: 14px;
                         font-weight: 500;
                         color: Theme.text-primary;

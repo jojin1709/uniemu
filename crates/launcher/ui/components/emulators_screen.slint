@@ -17,6 +17,7 @@ export component EmulatorsScreen inherits Rectangle {
     callback add-game-folder();
     callback remove-game-folder(string);
     callback rescan-folders();
+    callback clear-all-games();
     callback go-back();
 
     background: transparent;
@@ -474,6 +475,34 @@ export component EmulatorsScreen inherits Rectangle {
                                     }
                                 }
                             }
+                        }
+                    }
+                }
+
+                GlassCard {
+                    height: 40px;
+                    corner-radius: 12px;
+                    interactive: true;
+                    clicked => { root.clear-all-games(); }
+
+                    HorizontalLayout {
+                        alignment: center;
+                        spacing: 8px;
+                        VerticalLayout {
+                            alignment: center;
+                            Image {
+                                source: @image-url("../icons/trash.svg");
+                                width: 15px;
+                                height: 15px;
+                                colorize: #ff7b7b;
+                            }
+                        }
+                        Text {
+                            text: "Clear All Games";
+                            font-size: 13px;
+                            font-weight: 600;
+                            color: #ff9494;
+                            vertical-alignment: center;
                         }
                     }
                 }

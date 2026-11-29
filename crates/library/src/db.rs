@@ -47,6 +47,9 @@ impl LibraryDb {
                 achievements_pct INTEGER,
                 compatibility TEXT NOT NULL DEFAULT 'unknown'
             );
+            CREATE TABLE IF NOT EXISTS ignored_paths (
+                rom_path TEXT PRIMARY KEY
+            );
             ",
         )?;
         // Safe migration for existing databases created before `compatibility` existed
@@ -57,13 +60,17 @@ impl LibraryDb {
         Ok(())
     }
 
-    /// Inserts newly scanned games without overwriting user customizations.
+    /// Inserts newly scanned games without overwriting user customizations
+    /// or re-adding paths previously removed by the user.
     pub fn upsert_scanned_games(&self, scanned: &[ScannedGame]) -> Result<usize, LibraryError> {
         let mut inserted = 0usize;
         let mut stmt = self.conn.prepare(
             "
             INSERT INTO games (id, title, console, rom_path, cover_path)
-            VALUES (?1, ?2, ?3, ?4, ?5)
+            SELECT ?1, ?2, ?3, ?4, ?5
+            WHERE NOT EXISTS (
+                SELECT 1 FROM ignored_paths WHERE LOWER(rom_path) = LOWER(?4)
+            )
             ON CONFLICT(rom_path) DO UPDATE SET
                 title = excluded.title,
                 console = excluded.console,
@@ -281,14 +288,37 @@ impl LibraryDb {
         Ok(())
     }
 
-    /// Removes a game from the library database (does not delete the ROM file).
+    /// Removes a game from the library database and records its ROM path in
+    /// `ignored_paths` so future rescans do not re-add it.
     pub fn remove_game(&self, game_id: &str) -> Result<(), LibraryError> {
+        let rom_path: Option<String> = self
+            .conn
+            .query_row(
+                "SELECT rom_path FROM games WHERE id = ?1",
+                params![game_id],
+                |row| row.get(0),
+            )
+            .ok();
+
         let deleted = self
             .conn
             .execute("DELETE FROM games WHERE id = ?1", params![game_id])?;
         if deleted == 0 {
             return Err(LibraryError::GameNotFound(game_id.to_string()));
         }
+
+        if let Some(path) = rom_path.filter(|p| !p.trim().is_empty()) {
+            self.conn.execute(
+                "INSERT OR IGNORE INTO ignored_paths (rom_path) VALUES (?1)",
+                params![path],
+            )?;
+        }
+        Ok(())
+    }
+
+    /// Removes all games from the library database (does not delete files on disk).
+    pub fn clear_all_games(&self) -> Result<(), LibraryError> {
+        self.conn.execute("DELETE FROM games", [])?;
         Ok(())
     }
 }
@@ -324,5 +354,22 @@ mod tests {
 
         db.remove_game("g1").expect("remove");
         assert!(db.list_games().expect("list").is_empty());
+
+        // Rescanning the same ROM path should be skipped via ignored_paths
+        db.upsert_scanned_games(&scanned).expect("upsert ignored");
+        assert!(db.list_games().expect("list after ignored rescan").is_empty());
+
+        // Clear all games works cleanly
+        let g2 = vec![ScannedGame {
+            id: "g2".into(),
+            title: "Other".into(),
+            console: Console::Ps4,
+            rom_path: PathBuf::from("C:/Games/PS4/Other.pkg"),
+            cover_path: None,
+        }];
+        db.upsert_scanned_games(&g2).expect("upsert g2");
+        assert_eq!(db.list_games().expect("list g2").len(), 1);
+        db.clear_all_games().expect("clear all");
+        assert!(db.list_games().expect("list after clear").is_empty());
     }
 }

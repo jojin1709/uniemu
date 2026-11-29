@@ -20,7 +20,7 @@ export component GameOptionsOverlay inherits Rectangle {
 
     Rectangle {
         width: 480px;
-        height: 410px;
+        height: modal-layout.preferred-height;
         x: (parent.width - self.width) / 2;
         y: (parent.height - self.height) / 2;
         border-radius: 18px;
@@ -32,7 +32,7 @@ export component GameOptionsOverlay inherits Rectangle {
 
         TouchArea {} // absorb clicks inside modal
 
-        VerticalLayout {
+        modal-layout := VerticalLayout {
             padding: 24px;
             spacing: 14px;
 
@@ -104,6 +104,7 @@ export component GameOptionsOverlay inherits Rectangle {
 
             // Per-game launch args
             VerticalLayout {
+                alignment: start;
                 spacing: 6px;
                 Text {
                     text: "Per-game launch arguments";

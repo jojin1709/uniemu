@@ -115,6 +115,7 @@ export component MainWindow inherits Window {
     callback add-game-folder();
     callback remove-game-folder(string);
     callback rescan-folders();
+    callback clear-all-games();
 
     // Library filter callback
     callback library-filter-changed(string, string, string);
@@ -156,10 +157,8 @@ export component MainWindow inherits Window {
                 if (home-action-index < 1 && home-selected-index < home-games.length) {
                     home-action-index += 1;
                 }
-            } else if (home-focus-zone == HomeFocusZone.info) {
-                if (home-info-index < 2) { home-info-index += 1; }
             } else if (home-focus-zone == HomeFocusZone.dock) {
-                if (home-dock-index < 3) { home-dock-index += 1; }
+                if (home-dock-index < 2) { home-dock-index += 1; }
             }
         }
     }
@@ -213,16 +212,11 @@ export component MainWindow inherits Window {
                     root.open-game-options(home-games[home-selected-index].id);
                 }
             } else if (home-focus-zone == HomeFocusZone.info) {
-                if (home-info-index == 0 && home-selected-index < home-games.length) {
-                    root.open-game-options(home-games[home-selected-index].id);
-                } else if (home-info-index == 2) {
-                    root.show-toast(controller-connected ? "Controller: " + controller-name : "No controller detected");
-                }
+                root.show-toast(controller-connected ? "Controller: " + controller-name : "No controller detected");
             } else if (home-focus-zone == HomeFocusZone.dock) {
                 if (home-dock-index == 0) { root.open-library(); }
                 else if (home-dock-index == 1) { root.navigate(ActiveScreen.emulators); }
                 else if (home-dock-index == 2) { root.navigate(ActiveScreen.downloads); }
-                else if (home-dock-index == 3) { root.navigate(ActiveScreen.store); }
             }
         }
     }
@@ -382,6 +376,7 @@ export component MainWindow inherits Window {
                     add-game-folder => { root.add-game-folder(); }
                     remove-game-folder(p) => { root.remove-game-folder(p); }
                     rescan-folders => { root.rescan-folders(); }
+                    clear-all-games => { root.clear-all-games(); }
                     go-back => { root.active-screen = ActiveScreen.home; }
                 }
 
