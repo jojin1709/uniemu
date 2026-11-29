@@ -313,7 +313,7 @@ export component MainWindow inherits Window {
             } else if (event.text == Key.Tab) {
                 root.nav-options();
                 return accept;
-            } else if (event.text == Key.F11) {
+            } else if (event.text == Key.F11 && !event.repeat) {
                 root.toggle-fullscreen();
                 return accept;
             }

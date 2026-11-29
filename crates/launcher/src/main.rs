@@ -563,7 +563,14 @@ fn main() -> Result<(), slint::PlatformError> {
     }
     {
         let weak = window.as_weak();
+        let last_toggle = Arc::new(Mutex::new(Instant::now() - Duration::from_secs(1)));
         window.on_toggle_fullscreen(move || {
+            if let Ok(mut last) = last_toggle.lock() {
+                if last.elapsed() < Duration::from_millis(350) {
+                    return;
+                }
+                *last = Instant::now();
+            }
             if let Some(win) = weak.upgrade() {
                 let fs = win.window().is_fullscreen();
                 win.window().set_fullscreen(!fs);
