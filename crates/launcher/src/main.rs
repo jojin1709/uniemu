@@ -1,6 +1,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod artwork;
+mod emu_downloader;
 mod gamepad;
 mod sysdiag;
 
@@ -230,6 +231,7 @@ fn build_emulator_items(settings: &AppSettings) -> Vec<EmulatorItem> {
                 installed,
                 default_args: emu.default_args.join(" ").into(),
                 is_experimental: emu.id == "kyty",
+                can_download: emu_downloader::supports_download(&emu.id),
             }
         })
         .collect()
@@ -574,6 +576,61 @@ fn main() -> Result<(), slint::PlatformError> {
     }
 
     // Save / Reset per-emulator default CLI arguments
+    {
+        let weak = window.as_weak();
+        let state_arc = state.clone();
+        window.on_download_emulator(move |emu_id| {
+            let id_str = emu_id.to_string();
+            let Some((repo, fallback_url)) = emu_downloader::release_source(&id_str) else {
+                return;
+            };
+            let dest_dir = default_data_dir().join("emulators").join(&id_str);
+            if let Some(win) = weak.upgrade() {
+                win.set_downloading_emu_id(id_str.clone().into());
+                win.set_download_status("Fetching release...".into());
+            }
+
+            let weak_bg = weak.clone();
+            let state_bg = state_arc.clone();
+            thread::spawn(move || {
+                let res = emu_downloader::download_and_extract_windows(&id_str, repo, &dest_dir, |status| {
+                    let w = weak_bg.clone();
+                    let s = status.to_string();
+                    let _ = slint::invoke_from_event_loop(move || {
+                        if let Some(win) = w.upgrade() {
+                            win.set_download_status(s.into());
+                        }
+                    });
+                });
+
+                let _ = slint::invoke_from_event_loop(move || {
+                    if let Some(win) = weak_bg.upgrade() {
+                        win.set_downloading_emu_id("".into());
+                        win.set_download_status("".into());
+                    }
+                    match res {
+                        Ok(exe_path) => {
+                            if let Ok(mut st) = state_bg.lock() {
+                                st.settings.set_emulator_path(&id_str, Some(exe_path));
+                                let _ = st.settings.save(&st.settings_path);
+                                if let Some(win) = weak_bg.upgrade() {
+                                    sync_ui_from_state(&win, &st);
+                                }
+                            }
+                            show_timed_toast(weak_bg, "Emulator downloaded and ready".to_string());
+                        }
+                        Err(_) => {
+                            emu_downloader::open_releases_page(fallback_url);
+                            show_timed_toast(
+                                weak_bg,
+                                "Opened official releases page (auto-download unavailable)".to_string(),
+                            );
+                        }
+                    }
+                });
+            });
+        });
+    }
     {
         let weak = window.as_weak();
         let state_arc = state.clone();

@@ -139,6 +139,14 @@ impl AppSettings {
                 parsed.emulators.push(preset);
             }
         }
+        // Keep built-in emulators in canonical order (shadPS4, KytyPS5, Xenia, Xbox One, Xbox Series)
+        let order = ["shadps4", "kyty", "xenia", "xboxone-ext", "xboxseries-ext"];
+        parsed.emulators.sort_by_key(|e| {
+            order
+                .iter()
+                .position(|&id| id == e.id)
+                .unwrap_or(order.len())
+        });
         Ok(parsed)
     }
 

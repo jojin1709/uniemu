@@ -7,8 +7,11 @@ export component EmulatorsScreen inherits Rectangle {
     in property <[EmulatorItem]> emulators;
     in property <[string]> game-folders;
     in property <bool> scanning: false;
+    in property <string> downloading-emu-id: "";
+    in property <string> download-status: "";
 
     callback browse-emulator(string);
+    callback download-emulator(string);
     callback save-emulator-args(string, string);
     callback apply-emulator-preset(string);
     callback add-game-folder();
@@ -236,20 +239,63 @@ export component EmulatorsScreen inherits Rectangle {
 
                                     VerticalLayout {
                                         alignment: center;
-                                        GlassCard {
-                                            width: 104px;
-                                            height: 36px;
-                                            corner-radius: 18px;
-                                            interactive: true;
-                                            clicked => { root.browse-emulator(emu.id); }
+                                        HorizontalLayout {
+                                            spacing: 8px;
 
-                                            Text {
-                                                text: "Browse...";
-                                                font-size: 13px;
-                                                font-weight: 600;
-                                                color: Theme.text-primary;
-                                                horizontal-alignment: center;
-                                                vertical-alignment: center;
+                                            if emu.can_download: GlassCard {
+                                                width: downloading-emu-id == emu.id ? 132px : 108px;
+                                                height: 36px;
+                                                corner-radius: 18px;
+                                                interactive: downloading-emu-id == "";
+                                                clicked => {
+                                                    if (downloading-emu-id == "") {
+                                                        root.download-emulator(emu.id);
+                                                    }
+                                                }
+
+                                                Text {
+                                                    text: downloading-emu-id == emu.id
+                                                        ? (download-status != "" ? download-status : "Downloading...")
+                                                        : "Download";
+                                                    font-size: 12px;
+                                                    font-weight: 600;
+                                                    color: Theme.accent-blue;
+                                                    horizontal-alignment: center;
+                                                    vertical-alignment: center;
+                                                }
+                                            }
+
+                                            if !emu.can_download: Rectangle {
+                                                width: 108px;
+                                                height: 36px;
+                                                border-radius: 18px;
+                                                background: #ffffff08;
+                                                border-width: 1px;
+                                                border-color: #ffffff12;
+                                                Text {
+                                                    text: "Unavailable";
+                                                    font-size: 12px;
+                                                    color: Theme.text-muted;
+                                                    horizontal-alignment: center;
+                                                    vertical-alignment: center;
+                                                }
+                                            }
+
+                                            GlassCard {
+                                                width: 104px;
+                                                height: 36px;
+                                                corner-radius: 18px;
+                                                interactive: true;
+                                                clicked => { root.browse-emulator(emu.id); }
+
+                                                Text {
+                                                    text: "Browse...";
+                                                    font-size: 13px;
+                                                    font-weight: 600;
+                                                    color: Theme.text-primary;
+                                                    horizontal-alignment: center;
+                                                    vertical-alignment: center;
+                                                }
                                             }
                                         }
                                     }

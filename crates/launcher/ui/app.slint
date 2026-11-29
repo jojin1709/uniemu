@@ -95,6 +95,8 @@ export component MainWindow inherits Window {
     in-out property <bool> diag-ram-ok: true;
     in-out property <string> diag-gpu: "Detecting...";
     in-out property <bool> diag-vulkan: true;
+    in-out property <string> downloading-emu-id: "";
+    in-out property <string> download-status: "";
 
     // Callbacks handled in Rust
     callback select-home-game(int);
@@ -107,6 +109,7 @@ export component MainWindow inherits Window {
 
     // Emulators & Folders callbacks
     callback browse-emulator(string);
+    callback download-emulator(string);
     callback save-emulator-args(string, string);
     callback apply-emulator-preset(string);
     callback add-game-folder();
@@ -370,7 +373,10 @@ export component MainWindow inherits Window {
                     emulators: root.emulators;
                     game-folders: root.game-folders;
                     scanning: root.scanning;
+                    downloading-emu-id: root.downloading-emu-id;
+                    download-status: root.download-status;
                     browse-emulator(id) => { root.browse-emulator(id); }
+                    download-emulator(id) => { root.download-emulator(id); }
                     save-emulator-args(id, args) => { root.save-emulator-args(id, args); }
                     apply-emulator-preset(id) => { root.apply-emulator-preset(id); }
                     add-game-folder => { root.add-game-folder(); }
