@@ -85,8 +85,8 @@ export component MainWindow inherits Window {
     in-out property <string> error-dialog-message: "";
 
     in property <string> clock-text: "9:41 PM";
-    in property <bool> controller-connected: false;
-    in property <string> controller-name: "No Controller";
+    in property <bool> controller-connected: true;
+    in property <string> controller-name: "PC Keyboard";
     in property <image> active-background;
     in-out property <string> toast-message: "";
 
@@ -413,6 +413,7 @@ export component MainWindow inherits Window {
                     diag-ram-ok: root.diag-ram-ok;
                     diag-gpu: root.diag-gpu;
                     diag-vulkan: root.diag-vulkan;
+                    diag-controller: root.controller-name;
                     app-version: root.app-version;
                     update-latest-tag: root.update-latest-tag;
                     update-status: root.update-status;

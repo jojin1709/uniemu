@@ -1,6 +1,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod artwork;
+mod cover_fetcher;
 mod emu_downloader;
 mod gamepad;
 mod sysdiag;
@@ -177,10 +178,11 @@ fn format_playtime(secs: u64) -> String {
 
 fn game_to_item(game: &Game) -> GameItem {
     let rom_opt = (!game.rom_path.as_os_str().is_empty()).then_some(game.rom_path.as_path());
+    let covers_dir = default_data_dir().join("covers");
     let (cover, bg_cover, has_cover) = artwork::load_or_generate_cover_and_bg(
         game.cover_path.as_deref(),
         rom_opt,
-        None,
+        Some(&covers_dir),
         &game.id,
         &game.title,
     );
@@ -344,6 +346,8 @@ fn spawn_library_scan(
         }
 
         let state_for_ui = state_arc.clone();
+        let weak_for_covers = window_weak.clone();
+        let state_for_covers = state_arc.clone();
         let _ = slint::invoke_from_event_loop(move || {
             let Some(win) = window_weak.upgrade() else { return };
             win.set_scanning(false);
@@ -351,6 +355,41 @@ fn spawn_library_scan(
                 sync_ui_from_state(&win, &st);
             }
         });
+
+        // Fetch cover art in the background for any real games still missing local/embedded covers.
+        if !showing_demo {
+            let games_snapshot = state_for_covers
+                .lock()
+                .map(|st| st.games.clone())
+                .unwrap_or_default();
+            let covers_dir = default_data_dir().join("covers");
+            let mut fetched_any = false;
+            for game in games_snapshot.iter().take(24) {
+                let rom_opt = (!game.rom_path.as_os_str().is_empty()).then_some(game.rom_path.as_path());
+                let already_has_local = artwork::resolve_cover_file(
+                    game.cover_path.as_deref(),
+                    rom_opt,
+                    Some(&covers_dir),
+                    &game.id,
+                )
+                .is_some();
+                if !already_has_local
+                    && cover_fetcher::fetch_cover_for_game(&game.title, &game.id, &covers_dir)
+                        .is_some()
+                {
+                    fetched_any = true;
+                }
+            }
+            if fetched_any {
+                let _ = slint::invoke_from_event_loop(move || {
+                    if let Some(win) = weak_for_covers.upgrade() {
+                        if let Ok(st) = state_for_covers.lock() {
+                            sync_ui_from_state(&win, &st);
+                        }
+                    }
+                });
+            }
+        }
     });
 }
 

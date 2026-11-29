@@ -9,8 +9,8 @@ export component HomeScreen inherits Rectangle {
     in-out property <int> action-index: 0;
     in-out property <int> info-index: 0;
     in-out property <int> dock-index: 0;
-    in property <bool> controller-connected: false;
-    in property <string> controller-name: "No Controller";
+    in property <bool> controller-connected: true;
+    in property <string> controller-name: "PC Keyboard";
 
     callback select-game(int);
     callback play-game(int);
@@ -417,11 +417,12 @@ export component HomeScreen inherits Rectangle {
                             alignment: start;
 
                             Text {
-                                text: controller-connected ? "Connected" : "Disconnected";
+                                text: controller-name != "" ? controller-name : "PC Keyboard";
                                 font-size: 14px;
                                 font-weight: 600;
                                 color: Theme.text-primary;
                                 vertical-alignment: center;
+                                overflow: elide;
                             }
 
                             VerticalLayout {

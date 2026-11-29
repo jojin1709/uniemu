@@ -310,8 +310,8 @@ export component ErrorDialogOverlay inherits Rectangle {
 
 export component QuickSettingsDrawer inherits Rectangle {
     in property <bool> open: false;
-    in property <bool> controller-connected: false;
-    in property <string> controller-name: "No Controller";
+    in property <bool> controller-connected: true;
+    in property <string> controller-name: "PC Keyboard";
 
     callback navigate(ActiveScreen);
     callback rescan-folders();
@@ -387,13 +387,13 @@ export component QuickSettingsDrawer inherits Rectangle {
                         alignment: center;
                         spacing: 2px;
                         Text {
-                            text: controller-connected ? "Controller Connected" : "No Controller";
+                            text: controller-name == "PC Keyboard" ? "Keyboard Input Active" : "Controller Connected";
                             font-size: 13px;
                             font-weight: 600;
                             color: Theme.text-primary;
                         }
                         Text {
-                            text: controller-name;
+                            text: controller-name == "PC Keyboard" ? "PC Keyboard (Arrows · Enter · Esc)" : controller-name;
                             font-size: 12px;
                             color: Theme.text-secondary;
                             overflow: elide;

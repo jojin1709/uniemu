@@ -26,12 +26,57 @@ pub fn load_or_generate_cover_and_bg(
         }
     }
 
+    // Attempt to extract embedded icon0.png from PS4 .pkg files and cache it.
+    if let Some(rom) = rom_path.filter(|p| {
+        p.extension()
+            .and_then(|e| e.to_str())
+            .is_some_and(|e| e.eq_ignore_ascii_case("pkg"))
+    }) {
+        if let Some(png_bytes) = extract_embedded_png_from_pkg(rom) {
+            if let Ok(dyn_img) = image::load_from_memory(&png_bytes) {
+                if let Some(dir) = covers_dir {
+                    let _ = std::fs::create_dir_all(dir);
+                    let _ = std::fs::write(dir.join(format!("{game_id}.png")), &png_bytes);
+                }
+                let cover_rgba = dyn_img.resize_to_fill(720, 720, imageops::FilterType::Triangle).to_rgba8();
+                let bg_rgba = dyn_img.resize_to_fill(960, 540, imageops::FilterType::Triangle).to_rgba8();
+                return (rgba_to_slint_image(&cover_rgba), make_cinematic_backdrop(&bg_rgba), true);
+            }
+        }
+    }
+
     let generated = generate_designed_cover(title, 720, 720);
     let bg_src = generate_designed_cover(title, 960, 540);
     (rgba_to_slint_image(&generated), make_cinematic_backdrop(&bg_src), false)
 }
 
-fn resolve_cover_file(
+/// Scans the unencrypted metadata region (first 8 MB) of a `.pkg` file for an
+/// embedded PNG image (`icon0.png`) and returns its raw bytes if valid.
+pub fn extract_embedded_png_from_pkg(pkg_path: &Path) -> Option<Vec<u8>> {
+    use std::io::Read;
+    const MAX_SCAN: usize = 8 * 1024 * 1024;
+    const PNG_SIG: [u8; 8] = [0x89, b'P', b'N', b'G', 0x0D, 0x0A, 0x1A, 0x0A];
+    const IEND_TRAILER: [u8; 8] = [b'I', b'E', b'N', b'D', 0xAE, 0x42, 0x60, 0x82];
+
+    let file = std::fs::File::open(pkg_path).ok()?;
+    let mut buf = Vec::new();
+    file.take(MAX_SCAN as u64).read_to_end(&mut buf).ok()?;
+
+    let mut search_from = 0usize;
+    while let Some(rel_start) = buf[search_from..].windows(8).position(|w| w == PNG_SIG) {
+        let start = search_from + rel_start;
+        if let Some(rel_end) = buf[start + 8..].windows(8).position(|w| w == IEND_TRAILER) {
+            let end = start + 8 + rel_end + 8;
+            if end - start >= 64 && end - start <= 4 * 1024 * 1024 {
+                return Some(buf[start..end].to_vec());
+            }
+        }
+        search_from = start + 8;
+    }
+    None
+}
+
+pub fn resolve_cover_file(
     explicit: Option<&Path>,
     rom_path: Option<&Path>,
     covers_dir: Option<&Path>,
