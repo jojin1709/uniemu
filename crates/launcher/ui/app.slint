@@ -71,6 +71,7 @@ export component MainWindow inherits Window {
     in-out property <string> lib-console-filter: "all";
     in-out property <string> lib-sort-mode: "recent";
     in-out property <string> lib-search-query: "";
+    in-out property <bool> focus-library-search: false;
 
     // Overlays
     in-out property <bool> options-open: false;
@@ -310,7 +311,10 @@ export component MainWindow inherits Window {
                 active-screen: root.active-screen;
                 clock-text: root.clock-text;
                 navigate(screen) => { root.navigate(screen); }
-                open-search => { root.open-search(); }
+                open-search => {
+                    root.focus-library-search = true;
+                    root.open-search();
+                }
                 open-quick-settings => { root.quick-settings-open = !root.quick-settings-open; }
                 open-notifications => { root.show-toast("All systems ready"); }
             }
@@ -348,13 +352,14 @@ export component MainWindow inherits Window {
                     }
                 }
 
-                if active-screen == ActiveScreen.library: LibraryScreen {
+                if active-screen == ActiveScreen.library: lib-screen := LibraryScreen {
                     width: 100%;
                     height: 100%;
                     games: root.library-games;
                     console-filter <=> root.lib-console-filter;
                     sort-mode <=> root.lib-sort-mode;
                     search-query <=> root.lib-search-query;
+                    auto-focus-search <=> root.focus-library-search;
                     filter-changed(c, s, q) => { root.library-filter-changed(c, s, q); }
                     play-game(id) => { root.play-game-by-id(id); }
                     open-options(id) => { root.open-game-options(id); }

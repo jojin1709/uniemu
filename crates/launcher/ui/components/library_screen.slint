@@ -41,11 +41,23 @@ export component LibraryScreen inherits Rectangle {
     in-out property <string> console-filter: "all";
     in-out property <string> sort-mode: "recent";
     in-out property <string> search-query: "";
+    in-out property <bool> auto-focus-search: false;
 
     callback filter-changed(string, string, string);
     callback play-game(string);
     callback open-options(string);
     callback go-back();
+
+    public function focus-search() {
+        search-input.focus();
+    }
+
+    init => {
+        if (auto-focus-search) {
+            search-input.focus();
+            auto-focus-search = false;
+        }
+    }
 
     background: transparent;
 
@@ -116,6 +128,7 @@ export component LibraryScreen inherits Rectangle {
                         }
 
                         search-input := TextInput {
+                            horizontal-stretch: 1;
                             text <=> root.search-query;
                             font-size: 13px;
                             color: Theme.text-primary;
@@ -318,6 +331,38 @@ export component LibraryScreen inherits Rectangle {
                                         width: 100%;
                                         height: 100%;
                                         image-fit: cover;
+                                    }
+
+                                    if !game.has_cover: VerticalLayout {
+                                        alignment: center;
+                                        spacing: 8px;
+
+                                        Image {
+                                            source: @image-url("../icons/controller.svg");
+                                            width: 30px;
+                                            height: 30px;
+                                            colorize: #ffffffcc;
+                                            horizontal-alignment: center;
+                                        }
+
+                                        Rectangle {
+                                            height: 20px;
+                                            width: lib-badge-txt.preferred-width + 14px;
+                                            x: (parent.width - self.width) / 2;
+                                            border-radius: 10px;
+                                            background: #050a14b8;
+                                            border-width: 1px;
+                                            border-color: #ffffff2e;
+
+                                            lib-badge-txt := Text {
+                                                text: game.console;
+                                                font-size: 10px;
+                                                font-weight: 700;
+                                                color: Theme.text-primary;
+                                                horizontal-alignment: center;
+                                                vertical-alignment: center;
+                                            }
+                                        }
                                     }
 
                                     // Options "..." mini button top-right

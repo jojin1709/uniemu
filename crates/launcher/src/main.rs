@@ -175,7 +175,7 @@ fn format_playtime(secs: u64) -> String {
 
 fn game_to_item(game: &Game) -> GameItem {
     let rom_opt = (!game.rom_path.as_os_str().is_empty()).then_some(game.rom_path.as_path());
-    let (cover, bg_cover) = artwork::load_or_generate_cover_and_bg(
+    let (cover, bg_cover, has_cover) = artwork::load_or_generate_cover_and_bg(
         game.cover_path.as_deref(),
         rom_opt,
         None,
@@ -189,6 +189,7 @@ fn game_to_item(game: &Game) -> GameItem {
         console_id: game.console.short_id().into(),
         cover,
         bg_cover,
+        has_cover,
         last_played_text: format_last_played(game.last_played).into(),
         playtime_text: format_playtime(game.total_playtime_secs).into(),
         latest_update: game.latest_update.as_deref().unwrap_or("v1.0.0").into(),

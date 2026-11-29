@@ -28,6 +28,7 @@ export component HomeScreen inherits Rectangle {
         title: "No Games Found",
         console: "UniEmu",
         console_id: "",
+        has_cover: false,
         last_played_text: "Add a game folder in Emulators & Folders",
         playtime_text: "0h total",
         latest_update: "—",
@@ -89,6 +90,38 @@ export component HomeScreen inherits Rectangle {
                             width: 100%;
                             height: 100%;
                             image-fit: cover;
+                        }
+
+                        if !game.has_cover: VerticalLayout {
+                            alignment: center;
+                            spacing: is-selected ? 10px : 6px;
+
+                            Image {
+                                source: @image-url("../icons/controller.svg");
+                                width: is-selected ? 38px : 24px;
+                                height: is-selected ? 38px : 24px;
+                                colorize: #ffffffcc;
+                                horizontal-alignment: center;
+                            }
+
+                            Rectangle {
+                                height: is-selected ? 22px : 18px;
+                                width: badge-txt.preferred-width + (is-selected ? 16px : 10px);
+                                x: (parent.width - self.width) / 2;
+                                border-radius: 11px;
+                                background: #050a14b8;
+                                border-width: 1px;
+                                border-color: #ffffff2e;
+
+                                badge-txt := Text {
+                                    text: game.console;
+                                    font-size: is-selected ? 11px : 9px;
+                                    font-weight: 700;
+                                    color: Theme.text-primary;
+                                    horizontal-alignment: center;
+                                    vertical-alignment: center;
+                                }
+                            }
                         }
 
                         if game.is_favorite: Rectangle {

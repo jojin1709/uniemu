@@ -9,25 +9,26 @@ use std::path::{Path, PathBuf};
 /// 1. Explicit `cover_path`
 /// 2. Sidecar art next to `rom_path` (`<stem>.jpg/png`, `cover.jpg/png`, `folder.jpg/png`)
 /// 3. Cached cover in `<data_dir>/covers/<game_id>.jpg` or `.png`
-/// 4. Designed deterministic fallback art (unique palette + soft shapes + initials)
+/// 4. High-DPI dark gradient fallback (returned with `has_cover = false` so the UI
+///    can overlay a crisp vector console badge without baking pixels into the backdrop).
 pub fn load_or_generate_cover_and_bg(
     cover_path: Option<&Path>,
     rom_path: Option<&Path>,
     covers_dir: Option<&Path>,
     game_id: &str,
     title: &str,
-) -> (Image, Image) {
+) -> (Image, Image, bool) {
     if let Some(found) = resolve_cover_file(cover_path, rom_path, covers_dir, game_id) {
         if let Ok(dyn_img) = image::open(&found) {
-            let cover_rgba = dyn_img.resize_to_fill(360, 360, imageops::FilterType::Triangle).to_rgba8();
-            let bg_rgba = dyn_img.resize_to_fill(720, 405, imageops::FilterType::Triangle).to_rgba8();
-            return (rgba_to_slint_image(&cover_rgba), make_cinematic_backdrop(&bg_rgba));
+            let cover_rgba = dyn_img.resize_to_fill(720, 720, imageops::FilterType::Triangle).to_rgba8();
+            let bg_rgba = dyn_img.resize_to_fill(960, 540, imageops::FilterType::Triangle).to_rgba8();
+            return (rgba_to_slint_image(&cover_rgba), make_cinematic_backdrop(&bg_rgba), true);
         }
     }
 
-    let generated = generate_designed_cover(title, 360, 360);
-    let bg_src = generate_designed_cover(title, 720, 405);
-    (rgba_to_slint_image(&generated), make_cinematic_backdrop(&bg_src))
+    let generated = generate_designed_cover(title, 720, 720);
+    let bg_src = generate_designed_cover(title, 960, 540);
+    (rgba_to_slint_image(&generated), make_cinematic_backdrop(&bg_src), false)
 }
 
 fn resolve_cover_file(
@@ -138,124 +139,24 @@ fn generate_designed_cover(title: &str, width: u32, height: u32) -> RgbaImage {
             let g = lerp(c1[1], c3[1], grad_t) * (1.0 - highlight * 0.35) + c2[1] as f32 * highlight;
             let b = lerp(c1[2], c3[2], grad_t) * (1.0 - highlight * 0.35) + c2[2] as f32 * highlight;
 
+            // Subtle dark vignette towards the edges for a deep PS5-style dark card look
+            let edge_dist = ((tx - 0.5).powi(2) + (ty - 0.5).powi(2)).sqrt();
+            let vignette = 1.0 - smoothstep(0.35, 0.85, edge_dist) * 0.38;
+
             img.put_pixel(
                 x,
                 y,
                 Rgba([
-                    r.clamp(0.0, 255.0) as u8,
-                    g.clamp(0.0, 255.0) as u8,
-                    b.clamp(0.0, 255.0) as u8,
+                    (r * vignette).clamp(0.0, 255.0) as u8,
+                    (g * vignette).clamp(0.0, 255.0) as u8,
+                    (b * vignette).clamp(0.0, 255.0) as u8,
                     255,
                 ]),
             );
         }
     }
 
-    // Draw large, low-opacity initials in the center-right
-    let initials = extract_initials(title);
-    draw_initials(&mut img, &initials);
     img
-}
-
-fn extract_initials(title: &str) -> String {
-    let words: Vec<&str> = title
-        .split(|c: char| !c.is_alphanumeric())
-        .filter(|w| !w.is_empty())
-        .collect();
-    match words.len() {
-        0 => "UE".to_string(),
-        1 => words[0].chars().take(2).collect::<String>().to_ascii_uppercase(),
-        _ => {
-            let a = words[0].chars().next().unwrap_or('U');
-            let b = words[1].chars().next().unwrap_or('E');
-            format!("{a}{b}").to_ascii_uppercase()
-        }
-    }
-}
-
-fn draw_initials(img: &mut RgbaImage, text: &str) {
-    let chars: Vec<char> = text.chars().take(2).collect();
-    if chars.is_empty() {
-        return;
-    }
-    let w = img.width() as i32;
-    let h = img.height() as i32;
-    let cell = (h / 24).max(4);
-    let glyph_w = 5 * cell;
-    let glyph_h = 7 * cell;
-    let gap = cell * 2;
-    let total_w = chars.len() as i32 * glyph_w + (chars.len() as i32 - 1) * gap;
-    let start_x = (w - total_w) / 2;
-    let start_y = (h - glyph_h) / 2;
-
-    for (idx, ch) in chars.iter().enumerate() {
-        let rows = glyph_5x7(*ch);
-        let gx = start_x + idx as i32 * (glyph_w + gap);
-        for (ry, row_bits) in rows.iter().enumerate() {
-            for rx in 0..5 {
-                if (row_bits >> (4 - rx)) & 1 == 1 {
-                    let px0 = gx + rx * cell;
-                    let py0 = start_y + ry as i32 * cell;
-                    blend_rect(img, px0, py0, cell, cell, [255, 255, 255], 0.16);
-                }
-            }
-        }
-    }
-}
-
-fn blend_rect(img: &mut RgbaImage, x0: i32, y0: i32, w: i32, h: i32, rgb: [u8; 3], alpha: f32) {
-    let max_x = img.width() as i32;
-    let max_y = img.height() as i32;
-    for y in y0.max(0)..(y0 + h).min(max_y) {
-        for x in x0.max(0)..(x0 + w).min(max_x) {
-            let p = img.get_pixel_mut(x as u32, y as u32);
-            p.0[0] = ((p.0[0] as f32) * (1.0 - alpha) + (rgb[0] as f32) * alpha) as u8;
-            p.0[1] = ((p.0[1] as f32) * (1.0 - alpha) + (rgb[1] as f32) * alpha) as u8;
-            p.0[2] = ((p.0[2] as f32) * (1.0 - alpha) + (rgb[2] as f32) * alpha) as u8;
-        }
-    }
-}
-
-fn glyph_5x7(c: char) -> [u8; 7] {
-    match c {
-        'A' => [0b01110, 0b10001, 0b10001, 0b11111, 0b10001, 0b10001, 0b10001],
-        'B' => [0b11110, 0b10001, 0b10001, 0b11110, 0b10001, 0b10001, 0b11110],
-        'C' => [0b01110, 0b10001, 0b10000, 0b10000, 0b10000, 0b10001, 0b01110],
-        'D' => [0b11100, 0b10010, 0b10001, 0b10001, 0b10001, 0b10010, 0b11100],
-        'E' => [0b11111, 0b10000, 0b10000, 0b11110, 0b10000, 0b10000, 0b11111],
-        'F' => [0b11111, 0b10000, 0b10000, 0b11110, 0b10000, 0b10000, 0b10000],
-        'G' => [0b01110, 0b10001, 0b10000, 0b10111, 0b10001, 0b10001, 0b01110],
-        'H' => [0b10001, 0b10001, 0b10001, 0b11111, 0b10001, 0b10001, 0b10001],
-        'I' => [0b01110, 0b00100, 0b00100, 0b00100, 0b00100, 0b00100, 0b01110],
-        'J' => [0b00111, 0b00010, 0b00010, 0b00010, 0b10010, 0b10010, 0b01100],
-        'K' => [0b10001, 0b10010, 0b10100, 0b11000, 0b10100, 0b10010, 0b10001],
-        'L' => [0b10000, 0b10000, 0b10000, 0b10000, 0b10000, 0b10000, 0b11111],
-        'M' => [0b10001, 0b11011, 0b10101, 0b10101, 0b10001, 0b10001, 0b10001],
-        'N' => [0b10001, 0b11001, 0b10101, 0b10011, 0b10001, 0b10001, 0b10001],
-        'O' => [0b01110, 0b10001, 0b10001, 0b10001, 0b10001, 0b10001, 0b01110],
-        'P' => [0b11110, 0b10001, 0b10001, 0b11110, 0b10000, 0b10000, 0b10000],
-        'Q' => [0b01110, 0b10001, 0b10001, 0b10001, 0b10101, 0b10010, 0b01101],
-        'R' => [0b11110, 0b10001, 0b10001, 0b11110, 0b10100, 0b10010, 0b10001],
-        'S' => [0b01111, 0b10000, 0b10000, 0b01110, 0b00001, 0b00001, 0b11110],
-        'T' => [0b11111, 0b00100, 0b00100, 0b00100, 0b00100, 0b00100, 0b00100],
-        'U' => [0b10001, 0b10001, 0b10001, 0b10001, 0b10001, 0b10001, 0b01110],
-        'V' => [0b10001, 0b10001, 0b10001, 0b10001, 0b10001, 0b01010, 0b00100],
-        'W' => [0b10001, 0b10001, 0b10001, 0b10101, 0b10101, 0b11011, 0b10001],
-        'X' => [0b10001, 0b10001, 0b01010, 0b00100, 0b01010, 0b10001, 0b10001],
-        'Y' => [0b10001, 0b10001, 0b01010, 0b00100, 0b00100, 0b00100, 0b00100],
-        'Z' => [0b11111, 0b00001, 0b00010, 0b00100, 0b01000, 0b10000, 0b11111],
-        '0' => [0b01110, 0b10001, 0b10011, 0b10101, 0b11001, 0b10001, 0b01110],
-        '1' => [0b00100, 0b01100, 0b00100, 0b00100, 0b00100, 0b00100, 0b01110],
-        '2' => [0b01110, 0b10001, 0b00001, 0b00110, 0b01000, 0b10000, 0b11111],
-        '3' => [0b11110, 0b00001, 0b00001, 0b01110, 0b00001, 0b00001, 0b11110],
-        '4' => [0b00010, 0b00110, 0b01010, 0b10010, 0b11111, 0b00010, 0b00010],
-        '5' => [0b11111, 0b10000, 0b11110, 0b00001, 0b00001, 0b10001, 0b01110],
-        '6' => [0b01110, 0b10000, 0b11110, 0b10001, 0b10001, 0b10001, 0b01110],
-        '7' => [0b11111, 0b00001, 0b00010, 0b00100, 0b01000, 0b01000, 0b01000],
-        '8' => [0b01110, 0b10001, 0b10001, 0b01110, 0b10001, 0b10001, 0b01110],
-        '9' => [0b01110, 0b10001, 0b10001, 0b01111, 0b00001, 0b00001, 0b01110],
-        _ => [0b00000; 7],
-    }
 }
 
 fn smoothstep(edge0: f32, edge1: f32, x: f32) -> f32 {
