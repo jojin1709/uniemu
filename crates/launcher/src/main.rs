@@ -228,6 +228,7 @@ fn build_emulator_items(settings: &AppSettings) -> Vec<EmulatorItem> {
                 exe_path: exe_path.into(),
                 installed,
                 default_args: emu.default_args.join(" ").into(),
+                is_experimental: emu.id == "kyty",
             }
         })
         .collect()

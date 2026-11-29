@@ -86,14 +86,14 @@ pub fn default_emulators() -> Vec<EmulatorConfig> {
         EmulatorConfig {
             id: "shadps4".to_string(),
             name: "shadPS4".to_string(),
-            consoles: vec![Console::Ps4, Console::Ps5],
+            consoles: vec![Console::Ps4],
             executable: None,
-            default_args: vec!["--fullscreen".to_string(), "{game}".to_string()],
+            default_args: vec!["{game}".to_string()],
         },
         EmulatorConfig {
             id: "kyty".to_string(),
             name: "KytyPS5".to_string(),
-            consoles: vec![Console::Ps5, Console::Ps4],
+            consoles: vec![Console::Ps5],
             executable: None,
             default_args: vec!["{game}".to_string()],
         },
@@ -123,7 +123,7 @@ pub fn default_emulators() -> Vec<EmulatorConfig> {
 
 impl AppSettings {
     /// Loads settings from `path`, returning defaults if the file does not exist yet.
-    /// Automatically appends any newly added built-in emulator presets (e.g. KytyPS5).
+    /// Automatically appends any newly added built-in emulator presets and keeps PS4/PS5 slots separated.
     pub fn load_or_default(path: &Path) -> Result<Self, SettingsError> {
         if !path.exists() {
             return Ok(Self::default());
@@ -131,7 +131,11 @@ impl AppSettings {
         let raw = std::fs::read_to_string(path)?;
         let mut parsed: Self = serde_json::from_str(&raw)?;
         for preset in default_emulators() {
-            if !parsed.emulators.iter().any(|e| e.id == preset.id) {
+            if let Some(existing) = parsed.emulators.iter_mut().find(|e| e.id == preset.id) {
+                if preset.id == "shadps4" || preset.id == "kyty" {
+                    existing.consoles = preset.consoles;
+                }
+            } else {
                 parsed.emulators.push(preset);
             }
         }

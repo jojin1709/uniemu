@@ -207,6 +207,22 @@ export component EmulatorsScreen inherits Rectangle {
                                                     color: Theme.accent-blue;
                                                     vertical-alignment: center;
                                                 }
+                                                if emu.is_experimental: Rectangle {
+                                                    height: 20px;
+                                                    width: exp-lbl.preferred-width + 14px;
+                                                    border-radius: 10px;
+                                                    background: #f59e0b22;
+                                                    border-width: 1px;
+                                                    border-color: #f59e0b66;
+                                                    exp-lbl := Text {
+                                                        text: "Experimental";
+                                                        font-size: 10px;
+                                                        font-weight: 600;
+                                                        color: #fbbf24;
+                                                        horizontal-alignment: center;
+                                                        vertical-alignment: center;
+                                                    }
+                                                }
                                             }
 
                                             Text {
