@@ -156,8 +156,9 @@ pub fn open_releases_page(url: &str) {
     let _ = std::process::Command::new("xdg-open").arg(url).spawn();
 }
 
-/// Downloads an open-source PS4 OpenOrbis Hello World `.pkg` sample into
-/// `<homebrew_dir>/PS4/OpenOrbis_Hello_World.pkg` so first-time users can test immediately.
+/// Downloads an open-source PS4 homebrew `.elf` sample into
+/// `<homebrew_dir>/PS4/XAVATAR_Homebrew.elf` so first-time users can test
+/// without needing to unpack a `.pkg` file.
 pub fn download_homebrew_demo(homebrew_dir: &std::path::Path) -> Result<PathBuf, String> {
     #[cfg(not(target_os = "windows"))]
     {
@@ -172,15 +173,22 @@ pub fn download_homebrew_demo(homebrew_dir: &std::path::Path) -> Result<PathBuf,
 
         let ps4_dir = homebrew_dir.join("PS4");
         std::fs::create_dir_all(&ps4_dir).map_err(|e| e.to_string())?;
-        let dest = ps4_dir.join("OpenOrbis_Hello_World.pkg");
+        // Remove any previously downloaded raw .pkg sample that shadPS4 v0.21+ cannot boot directly.
+        let old_pkg = ps4_dir.join("OpenOrbis_Hello_World.pkg");
+        if old_pkg.is_file() {
+            let _ = std::fs::remove_file(&old_pkg);
+        }
+
+        let dest = ps4_dir.join("XAVATAR_Homebrew.elf");
         let dest_str = dest.to_string_lossy().replace('\'', "''");
 
-        let api_url = "https://api.github.com/repos/shanerm420/OpenOrbis-ARM64-Kit/releases/latest";
+        let api_url = "https://api.github.com/repos/h5d7r/XAVATAR/releases/latest";
         let ps = format!(
             "[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12; \
              $r = Invoke-RestMethod -Uri '{api_url}' -Headers @{{'User-Agent'='UniEmu'}} -TimeoutSec 20; \
-             $a = $r.assets | Where-Object {{ $_.name -match '\\.pkg$' }} | Select-Object -First 1; \
-             if (-not $a) {{ throw 'No .pkg asset found' }}; \
+             $a = $r.assets | Where-Object {{ $_.name -eq 'XAVATAR.elf' }} | Select-Object -First 1; \
+             if (-not $a) {{ $a = $r.assets | Where-Object {{ $_.name -match '\\.elf$' }} | Select-Object -First 1 }}; \
+             if (-not $a) {{ throw 'No .elf asset found' }}; \
              Invoke-WebRequest -Uri $a.browser_download_url -OutFile '{dest_str}' -Headers @{{'User-Agent'='UniEmu'}} -UseBasicParsing"
         );
 
@@ -191,7 +199,7 @@ pub fn download_homebrew_demo(homebrew_dir: &std::path::Path) -> Result<PathBuf,
             .map_err(|e| e.to_string())?;
 
         if !out.status.success() || !dest.is_file() {
-            return Err("Failed to download homebrew sample".to_string());
+            return Err("Failed to download homebrew .elf sample".to_string());
         }
         Ok(dest)
     }

@@ -604,6 +604,24 @@ fn main() -> Result<(), slint::PlatformError> {
                 return;
             }
 
+            if game.console == emu_core::Console::Ps4
+                && game
+                    .rom_path
+                    .extension()
+                    .and_then(|e| e.to_str())
+                    .is_some_and(|e| e.eq_ignore_ascii_case("pkg"))
+            {
+                if let Some(win) = weak.upgrade() {
+                    win.set_error_dialog_title("Unpacked PS4 Folder Required".into());
+                    win.set_error_dialog_message(
+                        "shadPS4 v0.21+ only boots unpacked PS4 game folders (eboot.bin / .elf), not raw .pkg files.\n\nExtract the .pkg into a folder containing eboot.bin and sce_sys/, then add that folder in Emulators & Folders."
+                            .into(),
+                    );
+                    win.set_error_dialog_open(true);
+                }
+                return;
+            }
+
             let config = LaunchConfig::from_args_str(game.launch_args.as_deref());
             match registry.launch_game(&game, &config) {
                 Ok(mut child) => {
@@ -618,6 +636,7 @@ fn main() -> Result<(), slint::PlatformError> {
                             let _ = db.record_launch(&gid);
                         }
                         let _ = child.wait();
+                        let exit_status = child.try_wait().ok().flatten();
                         let elapsed = started.elapsed().as_secs();
                         if let Ok(db) = LibraryDb::open(&db_path) {
                             if elapsed > 0 {
@@ -629,10 +648,18 @@ fn main() -> Result<(), slint::PlatformError> {
                                 }
                             }
                         }
+                        let crashed = elapsed < 3
+                            && exit_status.is_some_and(|s| !s.success());
                         let _ = slint::invoke_from_event_loop(move || {
                             if let Some(win) = weak_bg.upgrade() {
                                 if let Ok(st) = state_bg.lock() {
                                     sync_ui_from_state(&win, &st);
+                                }
+                                if crashed {
+                                    show_timed_toast(
+                                        weak_bg.clone(),
+                                        "Emulator exited with an error — check game format or emulator settings".to_string(),
+                                    );
                                 }
                             }
                         });
