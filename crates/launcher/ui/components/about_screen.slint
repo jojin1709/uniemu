@@ -1,6 +1,50 @@
 // Copyright (c) 2026 JOJIN JOHN. All rights reserved. See LICENSE.
 import { Theme } from "../theme.slint";
-import { AboutSlint, ScrollView } from "std-widgets.slint";
+import { ScrollView } from "std-widgets.slint";
+import { GlassCard } from "glass_card.slint";
+
+component LinkPill inherits GlassCard {
+    in property <string> label;
+    in property <color> accent: Theme.text-primary;
+    height: 34px;
+    corner-radius: 17px;
+    interactive: true;
+
+    HorizontalLayout {
+        padding-left: 14px;
+        padding-right: 14px;
+        alignment: center;
+        Text {
+            text: label;
+            font-size: 12px;
+            font-weight: 600;
+            color: accent;
+            vertical-alignment: center;
+        }
+    }
+}
+
+component CreditRow inherits HorizontalLayout {
+    in property <string> role;
+    in property <string> name;
+    spacing: 12px;
+    Text {
+        text: role;
+        width: 145px;
+        font-size: 12px;
+        color: Theme.text-muted;
+        vertical-alignment: center;
+    }
+    Text {
+        horizontal-stretch: 1;
+        text: name;
+        font-size: 13px;
+        font-weight: 500;
+        color: Theme.text-primary;
+        overflow: elide;
+        vertical-alignment: center;
+    }
+}
 
 export component AboutScreen inherits Rectangle {
     in property <string> diag-cpu: "Detecting...";
@@ -9,8 +53,17 @@ export component AboutScreen inherits Rectangle {
     in property <string> diag-gpu: "Detecting...";
     in property <bool> diag-vulkan: true;
 
+    in property <string> app-version: "0.1.0";
+    in property <string> update-latest-tag: "";
+    in property <string> update-status: "Up to date";
+    in property <bool> update-available: false;
+    in property <bool> update-busy: false;
+
     callback open-data-folder();
     callback reset-app-data();
+    callback open-url(string);
+    callback check-for-updates();
+    callback install-update();
     callback back();
 
     width: 100%;
@@ -21,44 +74,39 @@ export component AboutScreen inherits Rectangle {
         height: 100%;
 
         VerticalLayout {
-            padding-left: 52px;
-            padding-right: 52px;
-            padding-top: 16px;
-            padding-bottom: 64px;
-            spacing: 22px;
+            padding-left: 56px;
+            padding-right: 56px;
+            padding-top: 12px;
+            padding-bottom: 56px;
+            spacing: 20px;
 
+            // Header
             HorizontalLayout {
                 alignment: space-between;
                 VerticalLayout {
                     spacing: 4px;
                     Text {
-                        text: "About UniEmu";
+                        text: "System & About";
                         font-size: 32px;
                         font-weight: 700;
                         color: Theme.text-primary;
                     }
                     Text {
-                        text: "Version 0.1.0 · Developed by JOJIN JOHN";
-                        font-size: 14px;
+                        text: "UniEmu v" + app-version + "  ·  Unified Console Launcher";
+                        font-size: 13px;
                         color: Theme.text-secondary;
                     }
                 }
 
-                Rectangle {
-                    width: 110px;
-                    height: 40px;
-                    border-radius: 20px;
-                    background: back-ta.has-hover ? Theme.glass-bg-hover : Theme.glass-bg;
-                    border-width: 1px;
-                    border-color: Theme.glass-border;
-
-                    back-ta := TouchArea {
-                        mouse-cursor: pointer;
-                        clicked => { root.back(); }
-                    }
+                GlassCard {
+                    width: 100px;
+                    height: 38px;
+                    corner-radius: 19px;
+                    interactive: true;
+                    clicked => { root.back(); }
                     Text {
                         text: "Back";
-                        font-size: 14px;
+                        font-size: 13px;
                         font-weight: 600;
                         color: Theme.text-primary;
                         horizontal-alignment: center;
@@ -67,207 +115,353 @@ export component AboutScreen inherits Rectangle {
                 }
             }
 
-            Rectangle {
-                border-radius: Theme.radius-tile;
-                background: Theme.glass-bg;
-                border-width: 1px;
-                border-color: Theme.glass-border;
+            // 2-Column Dashboard Grid
+            HorizontalLayout {
+                spacing: 20px;
+                alignment: stretch;
 
+                // Left Column: Developer + Auto-Updater + Credits
                 VerticalLayout {
-                    padding: 24px;
-                    spacing: 12px;
+                    horizontal-stretch: 1;
+                    spacing: 16px;
+                    alignment: start;
 
-                    Text {
-                        text: "System Diagnostics";
-                        font-size: 17px;
-                        font-weight: 600;
-                        color: Theme.text-primary;
-                    }
+                    // Developer & Connect Card
+                    GlassCard {
+                        VerticalLayout {
+                            padding: 22px;
+                            spacing: 12px;
 
-                    HorizontalLayout {
-                        spacing: 12px;
-                        Text { text: "CPU"; width: 110px; font-size: 13px; color: Theme.text-muted; }
-                        Text { horizontal-stretch: 1; text: diag-cpu; font-size: 13px; font-weight: 500; color: Theme.text-primary; overflow: elide; }
-                    }
+                            HorizontalLayout {
+                                spacing: 14px;
+                                alignment: start;
 
-                    HorizontalLayout {
-                        spacing: 12px;
-                        Text { text: "Primary GPU"; width: 110px; font-size: 13px; color: Theme.text-muted; }
-                        Text { horizontal-stretch: 1; text: diag-gpu; font-size: 13px; font-weight: 500; color: Theme.text-primary; overflow: elide; }
-                    }
+                                Rectangle {
+                                    width: 48px;
+                                    height: 48px;
+                                    border-radius: 24px;
+                                    background: @linear-gradient(135deg, #2b6cb0 0%, #1a365d 100%);
+                                    border-width: 1px;
+                                    border-color: #5aa2ff88;
+                                    Text {
+                                        text: "JJ";
+                                        font-size: 17px;
+                                        font-weight: 700;
+                                        color: Theme.text-primary;
+                                        horizontal-alignment: center;
+                                        vertical-alignment: center;
+                                    }
+                                }
 
-                    HorizontalLayout {
-                        spacing: 12px;
-                        Text { text: "Memory"; width: 110px; font-size: 13px; color: Theme.text-muted; vertical-alignment: center; }
-                        Text { horizontal-stretch: 1; text: diag-ram; font-size: 13px; font-weight: 500; color: Theme.text-primary; vertical-alignment: center; }
-                        Rectangle {
-                            height: 22px;
-                            width: ram-badge.preferred-width + 16px;
-                            border-radius: 11px;
-                            background: diag-ram-ok ? #22c55e22 : #f59e0b22;
-                            border-width: 1px;
-                            border-color: diag-ram-ok ? #22c55e66 : #f59e0b66;
-                            ram-badge := Text {
-                                text: diag-ram-ok ? "16 GB+ Ready" : "Under 16 GB (Limited)";
-                                font-size: 11px;
-                                font-weight: 600;
-                                color: diag-ram-ok ? #4ade80 : #fbbf24;
-                                horizontal-alignment: center;
-                                vertical-alignment: center;
+                                VerticalLayout {
+                                    alignment: center;
+                                    spacing: 2px;
+                                    Text {
+                                        text: "JOJIN JOHN";
+                                        font-size: 17px;
+                                        font-weight: 700;
+                                        color: Theme.text-primary;
+                                    }
+                                    Text {
+                                        text: "Creator & Lead Developer  ·  Kerala, India";
+                                        font-size: 12px;
+                                        color: Theme.accent-blue;
+                                    }
+                                }
                             }
-                        }
-                    }
 
-                    HorizontalLayout {
-                        spacing: 12px;
-                        Text { text: "Vulkan API"; width: 110px; font-size: 13px; color: Theme.text-muted; vertical-alignment: center; }
-                        Text { horizontal-stretch: 1; text: diag-vulkan ? "vulkan-1.dll detected" : "vulkan-1.dll not found"; font-size: 13px; font-weight: 500; color: Theme.text-primary; vertical-alignment: center; }
-                        Rectangle {
-                            height: 22px;
-                            width: vk-badge.preferred-width + 16px;
-                            border-radius: 11px;
-                            background: diag-vulkan ? #22c55e22 : #f59e0b22;
-                            border-width: 1px;
-                            border-color: diag-vulkan ? #22c55e66 : #f59e0b66;
-                            vk-badge := Text {
-                                text: diag-vulkan ? "Vulkan Ready" : "Missing for PS4/PS5";
-                                font-size: 11px;
-                                font-weight: 600;
-                                color: diag-vulkan ? #4ade80 : #fbbf24;
-                                horizontal-alignment: center;
-                                vertical-alignment: center;
-                            }
-                        }
-                    }
-                }
-            }
-
-            Rectangle {
-                border-radius: Theme.radius-tile;
-                background: Theme.glass-bg;
-                border-width: 1px;
-                border-color: Theme.glass-border;
-
-                VerticalLayout {
-                    padding: 24px;
-                    spacing: 12px;
-
-                    Text {
-                        text: "App Data & Maintenance";
-                        font-size: 17px;
-                        font-weight: 600;
-                        color: Theme.text-primary;
-                    }
-                    Text {
-                        text: "Manage UniEmu settings, cached cover art, library index, and downloaded emulators. Your personal game/ROM folders are never deleted.";
-                        font-size: 13px;
-                        color: Theme.text-secondary;
-                        wrap: word-wrap;
-                    }
-
-                    HorizontalLayout {
-                        padding-top: 4px;
-                        spacing: 12px;
-                        alignment: start;
-
-                        Rectangle {
-                            width: 168px;
-                            height: 38px;
-                            border-radius: 19px;
-                            background: open-dir-ta.has-hover ? Theme.glass-bg-hover : #ffffff14;
-                            border-width: 1px;
-                            border-color: Theme.glass-border;
-
-                            open-dir-ta := TouchArea {
-                                mouse-cursor: pointer;
-                                clicked => { root.open-data-folder(); }
-                            }
                             Text {
-                                text: "Open Data Folder";
+                                text: "Designed and engineered UniEmu in Rust & Slint to unify PS4, PS5, and Xbox libraries into one clean controller-first dashboard.";
                                 font-size: 13px;
+                                color: Theme.text-secondary;
+                                wrap: word-wrap;
+                            }
+
+                            HorizontalLayout {
+                                padding-top: 2px;
+                                spacing: 8px;
+                                alignment: start;
+
+                                LinkPill {
+                                    label: "LinkedIn";
+                                    accent: #7cc4ff;
+                                    clicked => { root.open-url("https://www.linkedin.com/in/jojin-john/"); }
+                                }
+                                LinkPill {
+                                    label: "GitHub";
+                                    clicked => { root.open-url("https://github.com/jojin1709/uniemu"); }
+                                }
+                                LinkPill {
+                                    label: "Website";
+                                    clicked => { root.open-url("https://jojin1709.github.io/uniemu/"); }
+                                }
+                                LinkPill {
+                                    label: "Email";
+                                    clicked => { root.open-url("mailto:jojinn1709@gmail.com"); }
+                                }
+                            }
+                        }
+                    }
+
+                    // Auto-Updater Card
+                    GlassCard {
+                        VerticalLayout {
+                            padding: 22px;
+                            spacing: 12px;
+
+                            HorizontalLayout {
+                                alignment: space-between;
+                                Text {
+                                    text: "Software Updates";
+                                    font-size: 16px;
+                                    font-weight: 600;
+                                    color: Theme.text-primary;
+                                    vertical-alignment: center;
+                                }
+                                Rectangle {
+                                    height: 22px;
+                                    width: upd-badge.preferred-width + 16px;
+                                    border-radius: 11px;
+                                    background: update-available ? #5aa2ff28 : #22c55e22;
+                                    border-width: 1px;
+                                    border-color: update-available ? #5aa2ff88 : #22c55e66;
+                                    upd-badge := Text {
+                                        text: update-available ? ("New: " + update-latest-tag) : ("v" + app-version);
+                                        font-size: 11px;
+                                        font-weight: 600;
+                                        color: update-available ? Theme.accent-blue : #4ade80;
+                                        horizontal-alignment: center;
+                                        vertical-alignment: center;
+                                    }
+                                }
+                            }
+
+                            Text {
+                                text: update-status;
+                                font-size: 13px;
+                                color: Theme.text-secondary;
+                                wrap: word-wrap;
+                            }
+
+                            HorizontalLayout {
+                                spacing: 10px;
+                                alignment: start;
+
+                                GlassCard {
+                                    width: 154px;
+                                    height: 36px;
+                                    corner-radius: 18px;
+                                    interactive: !update-busy;
+                                    clicked => {
+                                        if (!update-busy) {
+                                            root.check-for-updates();
+                                        }
+                                    }
+                                    Text {
+                                        text: update-busy ? "Checking..." : "Check for Updates";
+                                        font-size: 12px;
+                                        font-weight: 600;
+                                        color: Theme.text-primary;
+                                        horizontal-alignment: center;
+                                        vertical-alignment: center;
+                                    }
+                                }
+
+                                if update-available: Rectangle {
+                                    width: 188px;
+                                    height: 36px;
+                                    border-radius: 18px;
+                                    background: inst-upd-ta.has-hover ? #7ab6ff : Theme.accent-blue;
+
+                                    inst-upd-ta := TouchArea {
+                                        mouse-cursor: pointer;
+                                        clicked => {
+                                            if (!update-busy) {
+                                                root.install-update();
+                                            }
+                                        }
+                                    }
+                                    Text {
+                                        text: "Download & Install";
+                                        font-size: 12px;
+                                        font-weight: 700;
+                                        color: #050a14;
+                                        horizontal-alignment: center;
+                                        vertical-alignment: center;
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    // Credits & License Card
+                    GlassCard {
+                        VerticalLayout {
+                            padding: 22px;
+                            spacing: 8px;
+
+                            Text {
+                                text: "Credits & Open Source";
+                                font-size: 16px;
                                 font-weight: 600;
                                 color: Theme.text-primary;
-                                horizontal-alignment: center;
-                                vertical-alignment: center;
+                            }
+
+                            CreditRow { role: "Author & Design"; name: "Jojin John (jojinn1709@gmail.com)"; }
+                            CreditRow { role: "UI & Runtime"; name: "Slint UI (v1.19)  ·  Rust"; }
+                            CreditRow { role: "Input & Storage"; name: "gilrs Gamepad  ·  SQLite (rusqlite)"; }
+                            CreditRow { role: "External Cores"; name: "shadPS4  ·  KytyPS5  ·  Xenia Canary"; }
+
+                            Text {
+                                text: "Licensed under UniEmu Source-Available License v1.0. Personal, non-commercial use permitted; no emulators or game files are bundled.";
+                                font-size: 11px;
+                                color: Theme.text-muted;
+                                wrap: word-wrap;
                             }
                         }
+                    }
+                }
 
-                        Rectangle {
-                            width: 210px;
-                            height: 38px;
-                            border-radius: 19px;
-                            background: reset-ta.has-hover ? #ff555533 : #ff55551a;
-                            border-width: 1px;
-                            border-color: #ff7b7b66;
+                // Right Column: System Diagnostics + App Data Maintenance
+                VerticalLayout {
+                    horizontal-stretch: 1;
+                    spacing: 16px;
+                    alignment: start;
 
-                            reset-ta := TouchArea {
-                                mouse-cursor: pointer;
-                                clicked => { root.reset-app-data(); }
+                    // System Diagnostics Card
+                    GlassCard {
+                        VerticalLayout {
+                            padding: 22px;
+                            spacing: 12px;
+
+                            Text {
+                                text: "System Diagnostics";
+                                font-size: 16px;
+                                font-weight: 600;
+                                color: Theme.text-primary;
+                            }
+
+                            HorizontalLayout {
+                                spacing: 12px;
+                                Text { text: "CPU"; width: 100px; font-size: 12px; color: Theme.text-muted; }
+                                Text { horizontal-stretch: 1; text: diag-cpu; font-size: 13px; font-weight: 500; color: Theme.text-primary; overflow: elide; }
+                            }
+
+                            HorizontalLayout {
+                                spacing: 12px;
+                                Text { text: "Primary GPU"; width: 100px; font-size: 12px; color: Theme.text-muted; }
+                                Text { horizontal-stretch: 1; text: diag-gpu; font-size: 13px; font-weight: 500; color: Theme.text-primary; overflow: elide; }
+                            }
+
+                            HorizontalLayout {
+                                spacing: 12px;
+                                Text { text: "Memory"; width: 100px; font-size: 12px; color: Theme.text-muted; vertical-alignment: center; }
+                                Text { horizontal-stretch: 1; text: diag-ram; font-size: 13px; font-weight: 500; color: Theme.text-primary; vertical-alignment: center; }
+                                Rectangle {
+                                    height: 22px;
+                                    width: ram-badge.preferred-width + 16px;
+                                    border-radius: 11px;
+                                    background: diag-ram-ok ? #22c55e22 : #f59e0b22;
+                                    border-width: 1px;
+                                    border-color: diag-ram-ok ? #22c55e66 : #f59e0b66;
+                                    ram-badge := Text {
+                                        text: diag-ram-ok ? "16 GB+ Ready" : "Under 16 GB";
+                                        font-size: 11px;
+                                        font-weight: 600;
+                                        color: diag-ram-ok ? #4ade80 : #fbbf24;
+                                        horizontal-alignment: center;
+                                        vertical-alignment: center;
+                                    }
+                                }
+                            }
+
+                            HorizontalLayout {
+                                spacing: 12px;
+                                Text { text: "Vulkan API"; width: 100px; font-size: 12px; color: Theme.text-muted; vertical-alignment: center; }
+                                Text { horizontal-stretch: 1; text: diag-vulkan ? "vulkan-1.dll detected" : "Not found"; font-size: 13px; font-weight: 500; color: Theme.text-primary; vertical-alignment: center; }
+                                Rectangle {
+                                    height: 22px;
+                                    width: vk-badge.preferred-width + 16px;
+                                    border-radius: 11px;
+                                    background: diag-vulkan ? #22c55e22 : #f59e0b22;
+                                    border-width: 1px;
+                                    border-color: diag-vulkan ? #22c55e66 : #f59e0b66;
+                                    vk-badge := Text {
+                                        text: diag-vulkan ? "Vulkan Ready" : "Missing";
+                                        font-size: 11px;
+                                        font-weight: 600;
+                                        color: diag-vulkan ? #4ade80 : #fbbf24;
+                                        horizontal-alignment: center;
+                                        vertical-alignment: center;
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    // App Data & Maintenance Card
+                    GlassCard {
+                        VerticalLayout {
+                            padding: 22px;
+                            spacing: 12px;
+
+                            Text {
+                                text: "App Data & Maintenance";
+                                font-size: 16px;
+                                font-weight: 600;
+                                color: Theme.text-primary;
                             }
                             Text {
-                                text: "Reset App Data (Keep Games)";
+                                text: "Manage UniEmu settings, cached cover art, library index, and downloaded emulators. Your personal game/ROM folders are never deleted.";
                                 font-size: 13px;
-                                font-weight: 600;
-                                color: #ff9494;
-                                horizontal-alignment: center;
-                                vertical-alignment: center;
+                                color: Theme.text-secondary;
+                                wrap: word-wrap;
+                            }
+
+                            HorizontalLayout {
+                                padding-top: 4px;
+                                spacing: 10px;
+                                alignment: start;
+
+                                GlassCard {
+                                    width: 156px;
+                                    height: 36px;
+                                    corner-radius: 18px;
+                                    interactive: true;
+                                    clicked => { root.open-data-folder(); }
+                                    Text {
+                                        text: "Open Data Folder";
+                                        font-size: 12px;
+                                        font-weight: 600;
+                                        color: Theme.text-primary;
+                                        horizontal-alignment: center;
+                                        vertical-alignment: center;
+                                    }
+                                }
+
+                                Rectangle {
+                                    width: 204px;
+                                    height: 36px;
+                                    border-radius: 18px;
+                                    background: reset-ta.has-hover ? #ff555533 : #ff55551a;
+                                    border-width: 1px;
+                                    border-color: #ff7b7b66;
+
+                                    reset-ta := TouchArea {
+                                        mouse-cursor: pointer;
+                                        clicked => { root.reset-app-data(); }
+                                    }
+                                    Text {
+                                        text: "Reset App Data (Keep Games)";
+                                        font-size: 12px;
+                                        font-weight: 600;
+                                        color: #ff9494;
+                                        horizontal-alignment: center;
+                                        vertical-alignment: center;
+                                    }
+                                }
                             }
                         }
-                    }
-                }
-            }
-
-            Rectangle {
-                border-radius: Theme.radius-tile;
-                background: Theme.glass-bg;
-                border-width: 1px;
-                border-color: Theme.glass-border;
-
-                VerticalLayout {
-                    padding: 24px;
-                    spacing: 12px;
-
-                    Text {
-                        text: "UniEmu Source-Available License v1.0";
-                        font-size: 17px;
-                        font-weight: 600;
-                        color: Theme.text-primary;
-                    }
-                    Text {
-                        text: "Copyright (c) 2026 JOJIN JOHN. You may download and use official UniEmu binaries for personal, non-commercial use and inspect the source code. Copying, redistributing, modifying and distributing, or selling is prohibited without written permission (see LICENSE).";
-                        font-size: 13px;
-                        color: Theme.text-secondary;
-                        wrap: word-wrap;
-                    }
-                    Text {
-                        text: "Website: https://jojin1709.github.io/uniemu/ · Contact: jojinn1709@gmail.com";
-                        font-size: 13px;
-                        color: Theme.accent-blue;
-                    }
-                }
-            }
-
-            Rectangle {
-                border-radius: Theme.radius-tile;
-                background: Theme.glass-bg;
-                border-width: 1px;
-                border-color: Theme.glass-border;
-
-                VerticalLayout {
-                    padding: 24px;
-                    spacing: 12px;
-                    alignment: center;
-
-                    Text {
-                        text: "Built with Slint";
-                        font-size: 15px;
-                        font-weight: 600;
-                        color: Theme.text-primary;
-                        horizontal-alignment: center;
-                    }
-
-                    AboutSlint {
-                        max-height: 180px;
                     }
                 }
             }

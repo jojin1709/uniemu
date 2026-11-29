@@ -98,6 +98,11 @@ export component MainWindow inherits Window {
     in-out property <bool> diag-vulkan: true;
     in-out property <string> downloading-emu-id: "";
     in-out property <string> download-status: "";
+    in-out property <string> app-version: "0.1.0";
+    in-out property <string> update-latest-tag: "";
+    in-out property <string> update-status: "Up to date";
+    in-out property <bool> update-available: false;
+    in-out property <bool> update-busy: false;
 
     // Callbacks handled in Rust
     callback select-home-game(int);
@@ -121,6 +126,9 @@ export component MainWindow inherits Window {
     callback clear-all-games();
     callback open-data-folder();
     callback reset-app-data();
+    callback open-url(string);
+    callback check-for-updates();
+    callback install-update();
 
     // Library filter callback
     callback library-filter-changed(string, string, string);
@@ -401,8 +409,16 @@ export component MainWindow inherits Window {
                     diag-ram-ok: root.diag-ram-ok;
                     diag-gpu: root.diag-gpu;
                     diag-vulkan: root.diag-vulkan;
+                    app-version: root.app-version;
+                    update-latest-tag: root.update-latest-tag;
+                    update-status: root.update-status;
+                    update-available: root.update-available;
+                    update-busy: root.update-busy;
                     open-data-folder => { root.open-data-folder(); }
                     reset-app-data => { root.reset-app-data(); }
+                    open-url(u) => { root.open-url(u); }
+                    check-for-updates => { root.check-for-updates(); }
+                    install-update => { root.install-update(); }
                     back => { root.active-screen = ActiveScreen.home; }
                 }
 

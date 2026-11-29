@@ -4,6 +4,7 @@ mod artwork;
 mod emu_downloader;
 mod gamepad;
 mod sysdiag;
+mod updater;
 
 use chrono::{Local, Utc};
 use emu_core::{CoreError, Game, LaunchConfig};
@@ -119,6 +120,7 @@ struct AppState {
     db_path: PathBuf,
     games: Vec<Game>,
     showing_demo: bool,
+    pending_update_url: Option<String>,
 }
 
 fn build_demo_games() -> Vec<Game> {
@@ -352,6 +354,64 @@ fn spawn_library_scan(
     });
 }
 
+fn spawn_update_check(
+    state_arc: Arc<Mutex<AppState>>,
+    window_weak: slint::Weak<MainWindow>,
+    user_initiated: bool,
+) {
+    if user_initiated {
+        if let Some(win) = window_weak.upgrade() {
+            win.set_update_busy(true);
+            win.set_update_status("Checking GitHub Releases...".into());
+        }
+    }
+    thread::spawn(move || {
+        let res = updater::check_latest_release();
+        let _ = slint::invoke_from_event_loop(move || {
+            let Some(win) = window_weak.upgrade() else { return };
+            win.set_update_busy(false);
+            match res {
+                Ok(Some(info)) => {
+                    if let Ok(mut st) = state_arc.lock() {
+                        st.pending_update_url = info.download_url.clone();
+                    }
+                    win.set_update_latest_tag(info.latest_tag.clone().into());
+                    win.set_update_available(true);
+                    win.set_update_status(
+                        format!(
+                            "UniEmu {} is available (you have v{}).",
+                            info.latest_tag,
+                            updater::APP_VERSION
+                        )
+                        .into(),
+                    );
+                    show_timed_toast(
+                        window_weak,
+                        format!("Update available: {}", info.latest_tag),
+                    );
+                }
+                Ok(None) => {
+                    win.set_update_available(false);
+                    win.set_update_status(
+                        format!("You're on the latest release (v{}).", updater::APP_VERSION).into(),
+                    );
+                    if user_initiated {
+                        show_timed_toast(window_weak, "UniEmu is up to date".to_string());
+                    }
+                }
+                Err(err) => {
+                    win.set_update_status(
+                        format!("Could not check updates ({err}).").into(),
+                    );
+                    if user_initiated {
+                        show_timed_toast(window_weak, "Update check failed".to_string());
+                    }
+                }
+            }
+        });
+    });
+}
+
 fn show_timed_toast(window_weak: slint::Weak<MainWindow>, msg: String) {
     if let Some(win) = window_weak.upgrade() {
         win.set_toast_message(msg.into());
@@ -379,9 +439,11 @@ fn main() -> Result<(), slint::PlatformError> {
         db_path: db_path.clone(),
         games: initial_games,
         showing_demo: true,
+        pending_update_url: None,
     }));
 
     let window = MainWindow::new()?;
+    window.set_app_version(updater::APP_VERSION.into());
     window.set_clock_text(format_clock_now().into());
 
     if let Ok(st) = state.lock() {
@@ -416,6 +478,9 @@ fn main() -> Result<(), slint::PlatformError> {
             });
         });
     }
+
+    // Check GitHub Releases for a newer UniEmu version in the background
+    spawn_update_check(state.clone(), window.as_weak(), false);
 
     // Home game selection updates blurred background
     {
@@ -857,6 +922,57 @@ fn main() -> Result<(), slint::PlatformError> {
                     sync_ui_from_state(&win, &st);
                 }
             }
+        });
+    }
+    {
+        window.on_open_url(move |url| {
+            updater::open_external_url(url.as_str());
+        });
+    }
+    {
+        let weak = window.as_weak();
+        let state_arc = state.clone();
+        window.on_check_for_updates(move || {
+            spawn_update_check(state_arc.clone(), weak.clone(), true);
+        });
+    }
+    {
+        let weak = window.as_weak();
+        let state_arc = state.clone();
+        window.on_install_update(move || {
+            let url_opt = state_arc
+                .lock()
+                .ok()
+                .and_then(|st| st.pending_update_url.clone());
+            let Some(url) = url_opt else {
+                updater::open_external_url(updater::RELEASES_URL);
+                return;
+            };
+            if let Some(win) = weak.upgrade() {
+                win.set_update_busy(true);
+                win.set_update_status("Downloading UniEmu-Setup.exe...".into());
+            }
+            let weak_bg = weak.clone();
+            thread::spawn(move || {
+                let res = updater::download_and_launch_installer(&url);
+                let _ = slint::invoke_from_event_loop(move || {
+                    if let Some(win) = weak_bg.upgrade() {
+                        win.set_update_busy(false);
+                        match res {
+                            Ok(_) => {
+                                win.set_update_status("Installer launched!".into());
+                                std::process::exit(0);
+                            }
+                            Err(_) => {
+                                win.set_update_status(
+                                    "Opened GitHub Releases page to download manually.".into(),
+                                );
+                                updater::open_external_url(updater::RELEASES_URL);
+                            }
+                        }
+                    }
+                });
+            });
         });
     }
     {
