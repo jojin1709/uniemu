@@ -6,7 +6,7 @@ import { LibraryScreen } from "components/library_screen.slint";
 import { EmulatorsScreen } from "components/emulators_screen.slint";
 import { AboutScreen } from "components/about_screen.slint";
 import { StoreScreen } from "components/store_screen.slint";
-import { GameOptionsOverlay, ErrorDialogOverlay, PkgExtractOverlay, QuickSettingsDrawer } from "components/overlays.slint";
+import { GameOptionsOverlay, ErrorDialogOverlay, PkgExtractOverlay, QuickSettingsDrawer, ControlsHelpOverlay } from "components/overlays.slint";
 
 component ButtonHint inherits HorizontalLayout {
     in property <string> badge;
@@ -93,6 +93,7 @@ export component MainWindow inherits Window {
     in-out property <string> pkg-extract-passcode: "00000000000000000000000000000000";
     in-out property <bool> pkg-extract-busy: false;
     in-out property <string> pkg-extract-status: "";
+    in-out property <bool> controls-help-open: false;
 
     in property <string> clock-text: "9:41 PM";
     in property <bool> controller-connected: true;
@@ -149,6 +150,7 @@ export component MainWindow inherits Window {
     callback install-update();
     callback open-pkg-extract(string);
     callback start-pkg-extract(string, string);
+    callback edit-shadps4-keys();
 
     // Library filter callback
     callback library-filter-changed(string, string, string);
@@ -405,7 +407,7 @@ export component MainWindow inherits Window {
                     open-library => { root.open-library(); }
                     navigate(screen) => { root.navigate(screen); }
                     open-controller-info => {
-                        root.show-toast(root.controller-connected ? "Controller: " + root.controller-name : "No controller connected");
+                        root.controls-help-open = true;
                     }
                 }
 
@@ -571,6 +573,16 @@ export component MainWindow inherits Window {
         status-text: root.pkg-extract-status;
         start-extract(gid, pass) => { root.start-pkg-extract(gid, pass); }
         close => { root.pkg-extract-open = false; }
+    }
+
+    // Keyboard & Controller Guide overlay
+    if controls-help-open: ControlsHelpOverlay {
+        width: 100%;
+        height: 100%;
+        controller-name: root.controller-name;
+        controller-connected: root.controller-connected;
+        edit-shadps4-keys => { root.edit-shadps4-keys(); }
+        close => { root.controls-help-open = false; }
     }
 
     // Toast notification pill

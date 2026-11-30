@@ -748,6 +748,29 @@ fn main() -> Result<(), slint::PlatformError> {
         });
     }
 
+    {
+        let weak = window.as_weak();
+        window.on_edit_shadps4_keys(move || {
+            #[cfg(target_os = "windows")]
+            {
+                if let Ok(appdata) = std::env::var("APPDATA") {
+                    let ini = PathBuf::from(appdata)
+                        .join("shadPS4")
+                        .join("input_config")
+                        .join("default.ini");
+                    if ini.is_file() {
+                        let _ = std::process::Command::new("notepad").arg(&ini).spawn();
+                        return;
+                    }
+                }
+            }
+            show_timed_toast(
+                weak.clone(),
+                "Launch shadPS4 once to generate input_config/default.ini".to_string(),
+            );
+        });
+    }
+
     // Open / run PS4 .pkg passcode extractor
     {
         let weak = window.as_weak();

@@ -781,3 +781,166 @@ export component QuickSettingsDrawer inherits Rectangle {
         }
     }
 }
+
+component KeybindRow inherits HorizontalLayout {
+    in property <string> keys;
+    in property <string> action;
+    spacing: 12px;
+    Rectangle {
+        width: 148px;
+        height: 26px;
+        border-radius: 6px;
+        background: #ffffff14;
+        border-width: 1px;
+        border-color: #ffffff22;
+        Text {
+            text: keys;
+            font-size: 12px;
+            font-weight: 600;
+            color: Theme.accent-blue;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+        }
+    }
+    Text {
+        text: action;
+        font-size: 13px;
+        color: Theme.text-primary;
+        vertical-alignment: center;
+    }
+}
+
+export component ControlsHelpOverlay inherits Rectangle {
+    in property <string> controller-name: "PC Keyboard";
+    in property <bool> controller-connected: true;
+    callback edit-shadps4-keys();
+    callback close();
+
+    background: #04070dcc;
+
+    TouchArea {
+        clicked => { root.close(); }
+    }
+
+    Rectangle {
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+        width: 560px;
+        height: card-col.preferred-height + 48px;
+        border-radius: 20px;
+        background: #0d1628f5;
+        border-width: 1px;
+        border-color: #ffffff26;
+        drop-shadow-blur: 40px;
+        drop-shadow-color: #000000aa;
+
+        TouchArea {}
+
+        card-col := VerticalLayout {
+            padding: 24px;
+            spacing: 14px;
+
+            HorizontalLayout {
+                alignment: space-between;
+                VerticalLayout {
+                    spacing: 2px;
+                    Text {
+                        text: "Keyboard & Controller Guide";
+                        font-size: 20px;
+                        font-weight: 700;
+                        color: Theme.text-primary;
+                    }
+                    Text {
+                        text: "Active Input: " + (controller-name != "" ? controller-name : "PC Keyboard");
+                        font-size: 12px;
+                        color: Theme.accent-blue;
+                    }
+                }
+                GlassCard {
+                    width: 34px;
+                    height: 34px;
+                    corner-radius: 17px;
+                    interactive: true;
+                    clicked => { root.close(); }
+                    Image {
+                        source: @image-url("../icons/close.svg");
+                        width: 16px;
+                        height: 16px;
+                        colorize: Theme.text-primary;
+                        horizontal-alignment: center;
+                        vertical-alignment: center;
+                    }
+                }
+            }
+
+            Text {
+                text: "IN-GAME PS4 CONTROLS (SHADPS4 DEFAULT KEYBOARD)";
+                font-size: 11px;
+                font-weight: 700;
+                letter-spacing: 1.2px;
+                color: Theme.text-muted;
+            }
+
+            VerticalLayout {
+                spacing: 8px;
+                KeybindRow { keys: "N  /  Num 2"; action: "Cross (X) — Confirm / Play"; }
+                KeybindRow { keys: "B  /  Num 6"; action: "Circle (O) — Back / Cancel"; }
+                KeybindRow { keys: "C  /  Num 8"; action: "Triangle — Settings / Menu"; }
+                KeybindRow { keys: "V  /  Num 4"; action: "Square"; }
+                KeybindRow { keys: "W A S D"; action: "Left Analog Stick"; }
+                KeybindRow { keys: "I J K L"; action: "Right Analog Stick"; }
+                KeybindRow { keys: "Arrow Keys"; action: "D-Pad"; }
+                KeybindRow { keys: "Q / U  ·  E / O"; action: "L1 / R1  ·  L2 / R2"; }
+                KeybindRow { keys: "Enter  ·  Space"; action: "Options  ·  Touchpad"; }
+                KeybindRow { keys: "F11  ·  F10"; action: "Fullscreen  ·  Toggle FPS"; }
+            }
+
+            Text {
+                text: "Tip: Connect any Xbox / DualSense / DualShock controller via USB or Bluetooth for automatic plug-and-play.";
+                font-size: 12px;
+                color: Theme.text-secondary;
+                wrap: word-wrap;
+            }
+
+            HorizontalLayout {
+                spacing: 10px;
+                alignment: end;
+
+                GlassCard {
+                    width: 176px;
+                    height: 36px;
+                    corner-radius: 18px;
+                    interactive: true;
+                    clicked => { root.edit-shadps4-keys(); }
+                    Text {
+                        text: "Edit shadPS4 Keys";
+                        font-size: 12px;
+                        font-weight: 600;
+                        color: Theme.text-primary;
+                        horizontal-alignment: center;
+                        vertical-alignment: center;
+                    }
+                }
+
+                Rectangle {
+                    width: 96px;
+                    height: 36px;
+                    border-radius: 18px;
+                    background: close-kb-ta.has-hover ? #7ab6ff : Theme.accent-blue;
+                    close-kb-ta := TouchArea {
+                        mouse-cursor: pointer;
+                        clicked => { root.close(); }
+                    }
+                    Text {
+                        text: "Got it";
+                        font-size: 12px;
+                        font-weight: 700;
+                        color: #050a14;
+                        horizontal-alignment: center;
+                        vertical-alignment: center;
+                    }
+                }
+            }
+        }
+    }
+}
