@@ -265,8 +265,8 @@ export component EmulatorsScreen inherits Rectangle {
                                                 }
                                             }
 
-                                            if emu.can_download: GlassCard {
-                                                width: downloading-emu-id == emu.id ? 132px : 108px;
+                                            if emu.can_download && (!emu.installed || emu.update_available || downloading-emu-id == emu.id): GlassCard {
+                                                width: downloading-emu-id == emu.id ? 132px : 104px;
                                                 height: 36px;
                                                 corner-radius: 18px;
                                                 interactive: downloading-emu-id == "";
@@ -279,10 +279,28 @@ export component EmulatorsScreen inherits Rectangle {
                                                 Text {
                                                     text: downloading-emu-id == emu.id
                                                         ? (download-status != "" ? download-status : "Downloading...")
-                                                        : "Download";
+                                                        : (emu.installed ? "Update" : "Download");
                                                     font-size: 12px;
                                                     font-weight: 600;
-                                                    color: Theme.accent-blue;
+                                                    color: emu.installed ? #fbbf24 : Theme.accent-blue;
+                                                    horizontal-alignment: center;
+                                                    vertical-alignment: center;
+                                                }
+                                            }
+
+                                            if emu.can_download && emu.installed && !emu.update_available && downloading-emu-id != emu.id: Rectangle {
+                                                width: 86px;
+                                                height: 36px;
+                                                border-radius: 18px;
+                                                background: #22c55e1a;
+                                                border-width: 1px;
+                                                border-color: #22c55e55;
+
+                                                Text {
+                                                    text: emu.is_latest ? "Latest" : "Up to date";
+                                                    font-size: 12px;
+                                                    font-weight: 600;
+                                                    color: #4ade80;
                                                     horizontal-alignment: center;
                                                     vertical-alignment: center;
                                                 }

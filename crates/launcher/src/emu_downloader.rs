@@ -51,7 +51,7 @@ pub fn download_and_extract_windows(
              $r = Invoke-RestMethod -Uri '{api_url}' -Headers @{{'User-Agent'='UniEmu'}} -TimeoutSec 20; \
              $a = $r.assets | Where-Object {{ $_.name -match '\\.zip$' -and $_.name -notmatch 'linux|macos|darwin|src' }} | \
              Sort-Object {{ if ($_.name -match 'win64|windows|win') {{ 0 }} else {{ 1 }} }} | Select-Object -First 1; \
-             if ($a) {{ Write-Output $a.browser_download_url }}"
+             if ($a) {{ Write-Output ($r.tag_name + '|' + $a.browser_download_url) }}"
         );
 
         let out = std::process::Command::new("powershell")
@@ -60,7 +60,10 @@ pub fn download_and_extract_windows(
             .output()
             .map_err(|e| e.to_string())?;
 
-        let download_url = String::from_utf8_lossy(&out.stdout).trim().to_string();
+        let raw_fetch = String::from_utf8_lossy(&out.stdout).trim().to_string();
+        let mut parts = raw_fetch.splitn(2, '|');
+        let tag_name = parts.next().unwrap_or("").trim().to_string();
+        let download_url = parts.next().unwrap_or("").trim().to_string();
         if !out.status.success() || download_url.is_empty() {
             return Err("Could not resolve Windows .zip release asset".to_string());
         }
@@ -102,8 +105,53 @@ pub fn download_and_extract_windows(
             return Err("Extraction failed".to_string());
         }
 
+        if !tag_name.is_empty() {
+            let _ = std::fs::write(dest_dir.join(".version"), &tag_name);
+        }
+
         find_main_exe(dest_dir, emu_id)
             .ok_or_else(|| "No executable (.exe) found in extracted archive".to_string())
+    }
+}
+
+/// Reads the saved GitHub release tag from `<dest_dir>/.version`, if present.
+pub fn read_installed_version(dest_dir: &std::path::Path) -> Option<String> {
+    std::fs::read_to_string(dest_dir.join(".version"))
+        .ok()
+        .map(|s| s.trim().to_string())
+        .filter(|s| !s.is_empty())
+}
+
+/// Fetches the latest `tag_name` from GitHub Releases for `repo`.
+pub fn fetch_latest_tag(repo: &str) -> Option<String> {
+    #[cfg(not(target_os = "windows"))]
+    {
+        let _ = repo;
+        None
+    }
+
+    #[cfg(target_os = "windows")]
+    {
+        use std::os::windows::process::CommandExt;
+        const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+
+        let api_url = format!("https://api.github.com/repos/{repo}/releases/latest");
+        let ps = format!(
+            "[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12; \
+             $r = Invoke-RestMethod -Uri '{api_url}' -Headers @{{'User-Agent'='UniEmu'}} -TimeoutSec 12; \
+             if ($r.tag_name) {{ Write-Output $r.tag_name }}"
+        );
+
+        let out = std::process::Command::new("powershell")
+            .args(["-NoProfile", "-NonInteractive", "-Command", &ps])
+            .creation_flags(CREATE_NO_WINDOW)
+            .output()
+            .ok()?;
+        if !out.status.success() {
+            return None;
+        }
+        let tag = String::from_utf8_lossy(&out.stdout).trim().to_string();
+        (!tag.is_empty()).then_some(tag)
     }
 }
 

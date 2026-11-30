@@ -122,6 +122,7 @@ struct AppState {
     games: Vec<Game>,
     showing_demo: bool,
     pending_update_url: Option<String>,
+    emu_updates: std::collections::HashMap<String, (bool, bool)>,
 }
 
 fn build_demo_games() -> Vec<Game> {
@@ -208,7 +209,10 @@ fn game_to_item(game: &Game) -> GameItem {
     }
 }
 
-fn build_emulator_items(settings: &AppSettings) -> Vec<EmulatorItem> {
+fn build_emulator_items(
+    settings: &AppSettings,
+    emu_updates: &std::collections::HashMap<String, (bool, bool)>,
+) -> Vec<EmulatorItem> {
     settings
         .emulators
         .iter()
@@ -228,6 +232,10 @@ fn build_emulator_items(settings: &AppSettings) -> Vec<EmulatorItem> {
                 .as_ref()
                 .map(|p| p.to_string_lossy().into_owned())
                 .unwrap_or_default();
+            let (update_available, is_latest) = emu_updates
+                .get(&emu.id)
+                .copied()
+                .unwrap_or((false, false));
             EmulatorItem {
                 id: emu.id.clone().into(),
                 name: emu.name.clone().into(),
@@ -237,6 +245,8 @@ fn build_emulator_items(settings: &AppSettings) -> Vec<EmulatorItem> {
                 default_args: emu.default_args.join(" ").into(),
                 is_experimental: emu.id == "kyty",
                 can_download: emu_downloader::supports_download(&emu.id),
+                update_available,
+                is_latest,
             }
         })
         .collect()
@@ -298,7 +308,7 @@ fn sync_ui_from_state(win: &MainWindow, state: &AppState) {
     let lib_items = filter_and_sort_games(&state.games, &c_filter, &s_mode, &s_query);
     win.set_library_games(ModelRc::from(Rc::new(VecModel::from(lib_items))));
 
-    let emu_items = build_emulator_items(&state.settings);
+    let emu_items = build_emulator_items(&state.settings, &state.emu_updates);
     win.set_emulators(ModelRc::from(Rc::new(VecModel::from(emu_items))));
 
     let folders: Vec<SharedString> = state
@@ -399,6 +409,54 @@ fn spawn_library_scan(
     });
 }
 
+fn spawn_emulator_update_check(
+    state_arc: Arc<Mutex<AppState>>,
+    window_weak: slint::Weak<MainWindow>,
+) {
+    thread::spawn(move || {
+        let installed_ids: Vec<String> = {
+            let Ok(st) = state_arc.lock() else { return };
+            st.settings
+                .emulators
+                .iter()
+                .filter(|e| {
+                    emu_downloader::supports_download(&e.id)
+                        && e.executable.as_ref().is_some_and(|p| p.is_file())
+                })
+                .map(|e| e.id.clone())
+                .collect()
+        };
+        if installed_ids.is_empty() {
+            return;
+        }
+        let mut results = std::collections::HashMap::new();
+        for id in installed_ids {
+            let Some((repo, _)) = emu_downloader::release_source(&id) else {
+                continue;
+            };
+            let installed_ver =
+                emu_downloader::read_installed_version(&default_data_dir().join("emulators").join(&id));
+            if let Some(latest_tag) = emu_downloader::fetch_latest_tag(repo) {
+                let update_avail = installed_ver.as_deref() != Some(latest_tag.as_str());
+                results.insert(id, (update_avail, !update_avail));
+            }
+        }
+        if results.is_empty() {
+            return;
+        }
+        if let Ok(mut st) = state_arc.lock() {
+            st.emu_updates.extend(results);
+        }
+        let _ = slint::invoke_from_event_loop(move || {
+            if let Some(win) = window_weak.upgrade() {
+                if let Ok(st) = state_arc.lock() {
+                    sync_ui_from_state(&win, &st);
+                }
+            }
+        });
+    });
+}
+
 fn spawn_update_check(
     state_arc: Arc<Mutex<AppState>>,
     window_weak: slint::Weak<MainWindow>,
@@ -486,6 +544,7 @@ fn main() -> Result<(), slint::PlatformError> {
         games: initial_games,
         showing_demo: true,
         pending_update_url: None,
+        emu_updates: std::collections::HashMap::new(),
     }));
 
     let window = MainWindow::new()?;
@@ -525,8 +584,9 @@ fn main() -> Result<(), slint::PlatformError> {
         });
     }
 
-    // Check GitHub Releases for a newer UniEmu version in the background
+    // Check GitHub Releases for a newer UniEmu version and installed emulator updates
     spawn_update_check(state.clone(), window.as_weak(), false);
+    spawn_emulator_update_check(state.clone(), window.as_weak());
 
     // Home game selection updates blurred background
     {
@@ -801,6 +861,7 @@ fn main() -> Result<(), slint::PlatformError> {
                         Ok(exe_path) => {
                             if let Ok(mut st) = state_bg.lock() {
                                 st.settings.set_emulator_path(&id_str, Some(exe_path));
+                                st.emu_updates.insert(id_str.clone(), (false, true));
                                 let _ = st.settings.save(&st.settings_path);
                                 if let Some(win) = weak_bg.upgrade() {
                                     sync_ui_from_state(&win, &st);
