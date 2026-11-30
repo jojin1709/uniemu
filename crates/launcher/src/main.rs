@@ -614,9 +614,10 @@ fn main() -> Result<(), slint::PlatformError> {
         let weak = window.as_weak();
         let last_toggle = Arc::new(Mutex::new(Instant::now() - Duration::from_secs(1)));
         let fs_state = Arc::new(AtomicBool::new(false));
+        let was_maximized = Arc::new(AtomicBool::new(false));
         window.on_toggle_fullscreen(move || {
             if let Ok(mut last) = last_toggle.lock() {
-                if last.elapsed() < Duration::from_millis(350) {
+                if last.elapsed() < Duration::from_millis(450) {
                     return;
                 }
                 *last = Instant::now();
@@ -624,10 +625,31 @@ fn main() -> Result<(), slint::PlatformError> {
             if let Some(win) = weak.upgrade() {
                 let target_fs = !fs_state.load(std::sync::atomic::Ordering::Relaxed);
                 fs_state.store(target_fs, std::sync::atomic::Ordering::Relaxed);
-                if target_fs && win.window().is_maximized() {
-                    win.window().set_maximized(false);
+                if target_fs {
+                    let max_now = win.window().is_maximized();
+                    was_maximized.store(max_now, std::sync::atomic::Ordering::Relaxed);
+                    if max_now {
+                        win.window().set_maximized(false);
+                        let w_fs = weak.clone();
+                        slint::Timer::single_shot(Duration::from_millis(60), move || {
+                            if let Some(w) = w_fs.upgrade() {
+                                w.window().set_fullscreen(true);
+                            }
+                        });
+                    } else {
+                        win.window().set_fullscreen(true);
+                    }
+                } else {
+                    win.window().set_fullscreen(false);
+                    if was_maximized.load(std::sync::atomic::Ordering::Relaxed) {
+                        let w_max = weak.clone();
+                        slint::Timer::single_shot(Duration::from_millis(60), move || {
+                            if let Some(w) = w_max.upgrade() {
+                                w.window().set_maximized(true);
+                            }
+                        });
+                    }
                 }
-                win.window().set_fullscreen(target_fs);
                 show_timed_toast(
                     weak.clone(),
                     if target_fs {
