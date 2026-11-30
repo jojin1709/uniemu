@@ -42,6 +42,7 @@
       <a class="nav-github" href="https://github.com/jojin1709/uniemu" target="_blank" rel="noopener">
         <svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>
         GitHub
+        <span class="stat-pill" id="nav-stars" hidden>★ 0</span>
       </a>
     </nav>
   </header>
@@ -61,11 +62,16 @@
         </div>
 
         <div class="platform" id="platform-meta">
-          <span id="release-meta">v0.1.0 · Windows 10/11 64-bit</span>
+          <span id="release-meta">v0.2.0 · Windows 10/11 64-bit</span>
           <span>·</span>
           <a id="btn-portable" href="https://github.com/jojin1709/uniemu/releases/latest" target="_blank" rel="noopener">Portable .zip</a>
           <span>·</span>
           <a href="https://github.com/jojin1709/uniemu/releases" target="_blank" rel="noopener">All releases</a>
+        </div>
+
+        <div class="repo-stats" id="repo-stats" hidden>
+          <span class="stat-pill" id="stat-downloads">↓ 0 downloads</span>
+          <span class="stat-pill" id="stat-stars">★ 0 stars</span>
         </div>
 
         <details class="first-run">
@@ -272,31 +278,26 @@
       <div class="changelog-list" id="changelog-list">
         <article class="changelog-card">
           <div class="changelog-head">
-            <strong>v0.1.2</strong>
-            <span class="changelog-date">29 Nov 2026</span>
+            <a class="changelog-tag" href="https://github.com/jojin1709/uniemu/releases/tag/v0.2.0" target="_blank" rel="noopener">
+              UniEmu v0.2.0
+              <span class="changelog-badge">Latest</span>
+            </a>
+            <span class="changelog-date">30 Nov 2026</span>
           </div>
           <ul>
-            <li>Dedicated KytyPS5 (Experimental) slot separated from shadPS4, plus per-emulator CLI argument editor and presets.</li>
-            <li>Dual-Bridge Pad Windows icon, Inno Setup wizard branding, and streamlined home dashboard.</li>
+            <li><strong>PS5-Style UI Animations</strong>: Smooth 180ms ease-out-cubic carousel tile expansion and 280ms backdrop crossfade.</li>
+            <li><strong>Procedural UI Sound Effects</strong>: Synthesized low-volume <code>rodio</code> glass/chime tones with a Quick Settings mute toggle.</li>
+            <li><strong>Clean First-Run Library</strong>: Removed seeded demo games so fresh installs start with 0 games.</li>
           </ul>
         </article>
         <article class="changelog-card">
           <div class="changelog-head">
-            <strong>v0.1.1</strong>
-            <span class="changelog-date">29 Nov 2026</span>
+            <a class="changelog-tag" href="https://github.com/jojin1709/uniemu/releases/tag/v0.1.3" target="_blank" rel="noopener">UniEmu v0.1.3</a>
+            <span class="changelog-date">30 Nov 2026</span>
           </div>
           <ul>
-            <li>GitHub Pages website with interactive screen switcher and live release asset downloads.</li>
-            <li>Automated Windows release workflow producing <code>UniEmu-Setup.exe</code> and <code>UniEmu-portable.zip</code>.</li>
-          </ul>
-        </article>
-        <article class="changelog-card">
-          <div class="changelog-head">
-            <strong>v0.1.0</strong>
-            <span class="changelog-date">28 Nov 2026</span>
-          </div>
-          <ul>
-            <li>Initial release: PS5-inspired Slint UI, SQLite game library, folder scanner, external emulator runner, and <code>gilrs</code> gamepad navigation.</li>
+            <li><strong>One-Click Emulator Downloads &amp; Updates</strong>: Download shadPS4, KytyPS5, and Xenia Canary directly inside UniEmu with Update/Latest tracking.</li>
+            <li><strong>System Diagnostics &amp; Auto-Updater</strong>: CPU/GPU/RAM/Vulkan readiness checks, PS5 DualSense + PC Keyboard detection, and GitHub release auto-updater.</li>
           </ul>
         </article>
       </div>
@@ -334,6 +335,42 @@
           <summary>Why is it not open source?</summary>
           <p>The source is readable on GitHub for reference and security review, but all rights are reserved under the UniEmu Source-Available License v1.0—you may use official builds, but you may not copy, redistribute, or sell the code or binaries.</p>
         </details>
+      </div>
+    </section>
+    <!-- Credits & Thanks -->
+    <section class="wrap chapter" id="credits" aria-labelledby="credits-heading">
+      <div class="chapter-heading">
+        <div>
+          <h2 id="credits-heading">Credits &amp; Acknowledgments</h2>
+          <p class="intro">Built by JOJIN JOHN with gratitude to the open-source Rust, UI, and emulation communities.</p>
+        </div>
+      </div>
+
+      <div class="credits-grid">
+        <article class="credit-card">
+          <h3>Creator &amp; Lead Developer</h3>
+          <p><strong>JOJIN JOHN</strong> (Kerala, India) — Architecture, Rust workspace crates, Slint UI design, installer pipeline, and documentation.</p>
+          <div class="credit-links">
+            <a href="https://www.linkedin.com/in/jojin-john/" target="_blank" rel="noopener">LinkedIn</a>
+            <a href="https://github.com/jojin1709" target="_blank" rel="noopener">GitHub</a>
+            <a href="mailto:jojinn1709@gmail.com">Email</a>
+          </div>
+        </article>
+
+        <article class="credit-card">
+          <h3>UI &amp; Rust Crates</h3>
+          <p>Special thanks to the maintainers of <strong>Slint UI</strong>, <strong>Rust</strong>, <code>rusqlite</code> (SQLite), <code>gilrs</code>, <code>rodio</code>, <code>image</code>, <code>sysinfo</code>, and <code>rfd</code>.</p>
+        </article>
+
+        <article class="credit-card">
+          <h3>External Emulator Projects</h3>
+          <p>UniEmu launches external emulators configured by the user. Thanks to the <strong>shadPS4</strong> (PS4), <strong>Kyty</strong> (PS5), and <strong>Xenia Canary</strong> (Xbox 360) teams.</p>
+        </article>
+
+        <article class="credit-card">
+          <h3>Homebrew Toolchains</h3>
+          <p>Thanks to the <strong>OpenOrbis</strong> (<code>OpenOrbis-PS4-Toolchain</code>) and <strong>Free60 / LibXenon</strong> communities for open-source console homebrew tooling.</p>
+        </article>
       </div>
     </section>
   </main>

@@ -80,13 +80,17 @@
     });
   });
 
-  // 3. GitHub releases + live changelog fetch
+  // 3. GitHub repo stats, releases, + live CHANGELOG.md renderer
   const releaseMeta = document.getElementById("release-meta");
   const releaseDetail = document.getElementById("release-detail");
   const assetList = document.getElementById("asset-list");
   const btnSetup = document.getElementById("btn-setup");
   const btnPortable = document.getElementById("btn-portable");
   const changelogList = document.getElementById("changelog-list");
+  const navStars = document.getElementById("nav-stars");
+  const repoStats = document.getElementById("repo-stats");
+  const statDownloads = document.getElementById("stat-downloads");
+  const statStars = document.getElementById("stat-stars");
 
   const fmtSize = (b) => `${(b / (1024 * 1024)).toFixed(1)} MB`;
   const fmtDate = (iso) => {
@@ -96,13 +100,41 @@
       : d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
   };
 
-  const renderReleaseChangelog = (releases) => {
-    if (!changelogList || !Array.isArray(releases) || releases.length === 0) return;
-    const published = releases.filter((rel) => !rel.draft);
-    if (published.length === 0) return;
+  const appendFormattedBullet = (li, rawText) => {
+    const m = rawText.match(/^\*\*([^*]+)\*\*:\s*(.*)$/);
+    if (m) {
+      const strong = document.createElement("strong");
+      strong.textContent = m[1];
+      li.appendChild(strong);
+      li.appendChild(document.createTextNode(`: ${m[2]}`));
+    } else {
+      li.textContent = rawText.replace(/\*\*([^*]+)\*\*/g, "$1");
+    }
+  };
 
+  const parseChangelogMd = (mdText) => {
+    const entries = [];
+    let current = null;
+    mdText.split(/\r?\n/).forEach((line) => {
+      const hdr = line.match(/^##\s+\[([^\]]+)\](?:\s*-\s*(.+))?$/);
+      if (hdr) {
+        if (current) entries.push(current);
+        current = { version: hdr[1].trim(), date: (hdr[2] || "").trim(), bullets: [] };
+        return;
+      }
+      if (current && /^-\s+/.test(line.trim())) {
+        current.bullets.push(line.trim().slice(2).trim());
+      }
+    });
+    if (current) entries.push(current);
+    return entries.filter((e) => e.version.toLowerCase() !== "unreleased" && e.bullets.length > 0);
+  };
+
+  const renderChangelogCards = (entries, latestTag) => {
+    if (!changelogList || !Array.isArray(entries) || entries.length === 0) return;
     changelogList.textContent = "";
-    published.slice(0, 6).forEach((rel) => {
+    entries.slice(0, 6).forEach((entry, idx) => {
+      const tag = entry.version.startsWith("v") ? entry.version : `v${entry.version}`;
       const card = document.createElement("article");
       card.className = "changelog-card";
 
@@ -110,58 +142,74 @@
       head.className = "changelog-head";
 
       const titleLink = document.createElement("a");
-      titleLink.href = rel.html_url || "https://github.com/jojin1709/uniemu/releases";
+      titleLink.className = "changelog-tag";
+      titleLink.href = `https://github.com/jojin1709/uniemu/releases/tag/${tag}`;
       titleLink.target = "_blank";
       titleLink.rel = "noopener";
-      const strong = document.createElement("strong");
-      strong.textContent = rel.name || rel.tag_name || "Release";
-      titleLink.appendChild(strong);
+      titleLink.textContent = `UniEmu ${tag}`;
+
+      if (idx === 0 || (latestTag && tag === latestTag)) {
+        const badge = document.createElement("span");
+        badge.className = "changelog-badge";
+        badge.textContent = "Latest";
+        titleLink.appendChild(badge);
+      }
 
       const dateSpan = document.createElement("span");
       dateSpan.className = "changelog-date";
-      const relDate = rel.published_at ? fmtDate(rel.published_at) : "";
-      dateSpan.textContent = rel.prerelease ? `${relDate} · Pre-release` : relDate;
+      dateSpan.textContent = entry.date || "";
 
       head.appendChild(titleLink);
       head.appendChild(dateSpan);
       card.appendChild(head);
 
-      const rawBody = (rel.body || "").trim();
-      const lines = rawBody
-        .split(/\r?\n/)
-        .map((l) => l.trim())
-        .filter((l) => l.startsWith("- ") || l.startsWith("* "))
-        .map((l) => l.slice(2).replace(/\*\*([^*]+)\*\*/g, "$1").trim())
-        .slice(0, 8);
-
       const ul = document.createElement("ul");
-      if (lines.length > 0) {
-        lines.forEach((txt) => {
-          const li = document.createElement("li");
-          li.textContent = txt;
-          ul.appendChild(li);
-        });
-      } else {
+      entry.bullets.slice(0, 8).forEach((b) => {
         const li = document.createElement("li");
-        li.textContent = rawBody
-          ? rawBody.split(/\r?\n/)[0].slice(0, 220)
-          : `Published ${rel.tag_name || "build"} via GitHub Actions.`;
+        appendFormattedBullet(li, b);
         ul.appendChild(li);
-      }
+      });
       card.appendChild(ul);
       changelogList.appendChild(card);
     });
   };
 
-  fetch("https://api.github.com/repos/jojin1709/uniemu/releases?per_page=8")
+  let latestPublishedTag = "";
+
+  fetch("https://api.github.com/repos/jojin1709/uniemu")
+    .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
+    .then((repo) => {
+      const stars = typeof repo.stargazers_count === "number" ? repo.stargazers_count : 0;
+      if (navStars) {
+        navStars.textContent = `★ ${stars.toLocaleString()}`;
+        navStars.hidden = false;
+      }
+      if (statStars) {
+        statStars.textContent = `★ ${stars.toLocaleString()} ${stars === 1 ? "star" : "stars"}`;
+      }
+      if (repoStats) repoStats.hidden = false;
+    })
+    .catch(() => {});
+
+  fetch("https://api.github.com/repos/jojin1709/uniemu/releases?per_page=20")
     .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
     .then((releases) => {
       if (!Array.isArray(releases) || releases.length === 0) return;
-      renderReleaseChangelog(releases);
+
+      const totalDownloads = releases.reduce((sum, rel) => {
+        const a = Array.isArray(rel.assets) ? rel.assets : [];
+        return sum + a.reduce((s, item) => s + (item.download_count || 0), 0);
+      }, 0);
+
+      if (statDownloads) {
+        statDownloads.textContent = `↓ ${totalDownloads.toLocaleString()} downloads`;
+      }
+      if (repoStats) repoStats.hidden = false;
 
       const data = releases.find((rel) => !rel.draft && !rel.prerelease) || releases[0];
       if (!data) return;
-      const tag = data.tag_name || "v0.1.0";
+      const tag = data.tag_name || "v0.2.0";
+      latestPublishedTag = tag;
       const dateStr = data.published_at ? fmtDate(data.published_at) : "";
       const assets = Array.isArray(data.assets) ? data.assets : [];
       const setup = assets.find((a) => /setup.*\.exe$/i.test(a.name));
@@ -172,7 +220,9 @@
         releaseMeta.textContent = `${tag}${sz} · Windows 10/11 64-bit`;
       }
       if (releaseDetail) {
-        releaseDetail.textContent = dateStr ? `${tag} · Released ${dateStr}` : tag;
+        releaseDetail.textContent = dateStr
+          ? `${tag} · Released ${dateStr} · ${totalDownloads.toLocaleString()} total downloads`
+          : tag;
       }
       if (btnSetup && setup) btnSetup.href = setup.browser_download_url;
       if (btnPortable && zip) btnPortable.href = zip.browser_download_url;
@@ -181,8 +231,9 @@
         assetList.innerHTML = "";
         assets.forEach((a) => {
           const li = document.createElement("li");
+          const dl = typeof a.download_count === "number" ? ` · ${a.download_count.toLocaleString()} downloads` : "";
           const sha = a.digest ? ` · ${a.digest}` : "";
-          li.textContent = `${a.name} — ${fmtSize(a.size)}${sha}`;
+          li.textContent = `${a.name} — ${fmtSize(a.size)}${dl}${sha}`;
           assetList.appendChild(li);
         });
         assetList.hidden = false;
@@ -193,4 +244,14 @@
         releaseDetail.textContent = "Download the latest Windows build directly from GitHub Releases.";
       }
     });
+
+  fetch("https://raw.githubusercontent.com/jojin1709/uniemu/main/CHANGELOG.md")
+    .then((r) => (r.ok ? r.text() : Promise.reject(r.status)))
+    .then((md) => {
+      const entries = parseChangelogMd(md);
+      if (entries.length > 0) {
+        renderChangelogCards(entries, latestPublishedTag);
+      }
+    })
+    .catch(() => {});
 })();
