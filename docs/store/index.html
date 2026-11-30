@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>UniEmu Store — Official Emulators &amp; Open-Source Homebrew</title>
+  <meta name="description" content="Official emulator releases, open-source PS4/Xbox 360 homebrew SDKs, and legal community tools for UniEmu." />
+  <meta name="theme-color" content="#fbfaf7" />
+  <meta name="color-scheme" content="light" />
+  <link rel="canonical" href="https://jojin1709.github.io/uniemu/store/" />
+
+  <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg" />
+  <link rel="apple-touch-icon" href="../assets/apple-touch-icon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../css/style.css" />
+  <style>
+    .store-hero { padding: 3rem 0 2rem; }
+    .store-hero h1 { font-size: clamp(2rem, 4vw, 3rem); margin: 0 0 .75rem; letter-spacing: -.03em; }
+    .store-hero p { max-width: 62ch; color: var(--muted, #57534e); margin: 0 0 1.5rem; }
+    .store-section { padding: 1.5rem 0 2.5rem; border-top: 1px solid rgba(0,0,0,.08); }
+    .store-section h2 { font-size: 1.25rem; margin: 0 0 1.25rem; }
+    .store-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1rem; }
+    .store-card {
+      background: #fff;
+      border: 1px solid rgba(0,0,0,.08);
+      border-radius: 14px;
+      padding: 1.25rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 1rem;
+    }
+    .store-card-head { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
+    .store-card h3 { margin: 0; font-size: 1.05rem; }
+    .store-badge {
+      font-size: .75rem;
+      font-weight: 600;
+      padding: .2rem .6rem;
+      border-radius: 999px;
+      background: rgba(37, 99, 235, .1);
+      color: #1d4ed8;
+      white-space: nowrap;
+    }
+    .store-card p { margin: 0; font-size: .92rem; color: var(--muted, #57534e); line-height: 1.5; }
+    .store-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: .55rem 1rem;
+      border-radius: 999px;
+      background: #111827;
+      color: #fff;
+      text-decoration: none;
+      font-size: .88rem;
+      font-weight: 600;
+      align-self: flex-start;
+    }
+    .store-btn:hover { background: #1f2937; }
+    .store-note { font-size: .85rem; color: var(--muted, #57534e); margin-top: 1.5rem; }
+  </style>
+</head>
+<body>
+  <header class="wrap top">
+    <a class="brand" href="../" aria-label="UniEmu home">
+      <span class="brand-mark" aria-hidden="true">
+        <img src="../assets/logo.svg" alt="" width="36" height="36" />
+      </span>
+      UniEmu
+    </a>
+
+    <nav aria-label="Main">
+      <a href="../#demo">Demo</a>
+      <a href="../#features">Features</a>
+      <a href="../#consoles">Consoles</a>
+      <a href="./" aria-current="page">Store</a>
+      <a href="../#faq">FAQ</a>
+      <a class="nav-github" href="https://github.com/jojin1709/uniemu" target="_blank" rel="noopener">GitHub</a>
+    </nav>
+  </header>
+
+  <main class="wrap">
+    <section class="store-hero">
+      <h1>UniEmu Store</h1>
+      <p>
+        Official emulator releases, open-source homebrew toolchains, and legal community tools.
+        All emulators below can also be installed and updated in one click directly inside the UniEmu desktop app.
+      </p>
+      <div class="downloads">
+        <a class="primary" href="https://github.com/jojin1709/uniemu/releases/latest" target="_blank" rel="noopener">Download UniEmu for Windows ↓</a>
+        <a href="../">← Back to Home</a>
+      </div>
+    </section>
+
+    <section class="store-section">
+      <h2>Official Emulators</h2>
+      <div class="store-grid">
+        <article class="store-card">
+          <div>
+            <div class="store-card-head">
+              <h3>shadPS4</h3>
+              <span class="store-badge">PS4</span>
+            </div>
+            <p>Active PlayStation 4 emulator for Windows, macOS, and Linux. Boots unpacked PS4 folders (<code>eboot.bin</code> + <code>sce_sys/</code>).</p>
+          </div>
+          <a class="store-btn" href="https://github.com/shadps4-emu/shadPS4/releases/latest" target="_blank" rel="noopener">Official Releases →</a>
+        </article>
+
+        <article class="store-card">
+          <div>
+            <div class="store-card-head">
+              <h3>KytyPS5</h3>
+              <span class="store-badge">PS5 · Experimental</span>
+            </div>
+            <p>Experimental PS4/PS5 emulator project by InoriRus for testing early homebrew and demos.</p>
+          </div>
+          <a class="store-btn" href="https://github.com/InoriRus/Kyty/releases/latest" target="_blank" rel="noopener">Official Releases →</a>
+        </article>
+
+        <article class="store-card">
+          <div>
+            <div class="store-card-head">
+              <h3>Xenia Canary</h3>
+              <span class="store-badge">Xbox 360</span>
+            </div>
+            <p>Xbox 360 emulator with Vulkan/D3D12 support for <code>.iso</code>, <code>.xex</code>, and unpacked game folders.</p>
+          </div>
+          <a class="store-btn" href="https://github.com/xenia-canary/xenia-canary-releases/releases/latest" target="_blank" rel="noopener">Official Releases →</a>
+        </article>
+      </div>
+    </section>
+
+    <section class="store-section">
+      <h2>Open-Source Homebrew &amp; Tools</h2>
+      <div class="store-grid">
+        <article class="store-card">
+          <div>
+            <div class="store-card-head">
+              <h3>OpenOrbis PS4 Toolchain</h3>
+              <span class="store-badge">PS4 Homebrew SDK</span>
+            </div>
+            <p>Official open-source PS4 SDK and sample homebrew (<code>.elf</code> / <code>.pkg</code>) compatible with shadPS4.</p>
+          </div>
+          <a class="store-btn" href="https://github.com/OpenOrbis/OpenOrbis-PS4-Toolchain/releases" target="_blank" rel="noopener">Get Release →</a>
+        </article>
+
+        <article class="store-card">
+          <div>
+            <div class="store-card-head">
+              <h3>LibOrbisPkg (PkgTool)</h3>
+              <span class="store-badge">PS4 Utility</span>
+            </div>
+            <p>Open-source PS4 <code>.pkg</code> unpacker and <code>param.sfo</code> inspector, integrated into UniEmu's in-app extractor.</p>
+          </div>
+          <a class="store-btn" href="https://github.com/maxton/LibOrbisPkg/releases" target="_blank" rel="noopener">Get Release →</a>
+        </article>
+
+        <article class="store-card">
+          <div>
+            <div class="store-card-head">
+              <h3>LibXenon</h3>
+              <span class="store-badge">Xbox 360 SDK</span>
+            </div>
+            <p>Open-source Xbox 360 homebrew library and samples for Xenia Canary.</p>
+          </div>
+          <a class="store-btn" href="https://github.com/Free60Project/libxenon" target="_blank" rel="noopener">View on GitHub →</a>
+        </article>
+
+        <article class="store-card">
+          <div>
+            <div class="store-card-head">
+              <h3>shadPS4 Compatibility Tracker</h3>
+              <span class="store-badge">PS4 Compatibility</span>
+            </div>
+            <p>Check which PS4 titles boot cleanly on shadPS4 before unpacking.</p>
+          </div>
+          <a class="store-btn" href="https://shadps4.net/compatibility/" target="_blank" rel="noopener">Open Tracker →</a>
+        </article>
+      </div>
+
+      <p class="store-note">
+        UniEmu is a launcher and library organizer only. No copyrighted BIOS, firmware, or commercial games are hosted or distributed here.
+      </p>
+    </section>
+  </main>
+
+  <footer class="wrap foot">
+    <div>
+      <strong>UniEmu</strong> · Developed by <strong>JOJIN JOHN</strong> ·
+      <a href="../">Home</a> ·
+      <a href="https://github.com/jojin1709/uniemu" target="_blank" rel="noopener">GitHub</a>
+    </div>
+  </footer>
+</body>
+</html>
