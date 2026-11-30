@@ -80,12 +80,13 @@
     });
   });
 
-  // 3. GitHub latest release fetch
+  // 3. GitHub releases + live changelog fetch
   const releaseMeta = document.getElementById("release-meta");
   const releaseDetail = document.getElementById("release-detail");
   const assetList = document.getElementById("asset-list");
   const btnSetup = document.getElementById("btn-setup");
   const btnPortable = document.getElementById("btn-portable");
+  const changelogList = document.getElementById("changelog-list");
 
   const fmtSize = (b) => `${(b / (1024 * 1024)).toFixed(1)} MB`;
   const fmtDate = (iso) => {
@@ -95,9 +96,71 @@
       : d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
   };
 
-  fetch("https://api.github.com/repos/jojin1709/uniemu/releases/latest")
+  const renderReleaseChangelog = (releases) => {
+    if (!changelogList || !Array.isArray(releases) || releases.length === 0) return;
+    const published = releases.filter((rel) => !rel.draft);
+    if (published.length === 0) return;
+
+    changelogList.textContent = "";
+    published.slice(0, 6).forEach((rel) => {
+      const card = document.createElement("article");
+      card.className = "changelog-card";
+
+      const head = document.createElement("div");
+      head.className = "changelog-head";
+
+      const titleLink = document.createElement("a");
+      titleLink.href = rel.html_url || "https://github.com/jojin1709/uniemu/releases";
+      titleLink.target = "_blank";
+      titleLink.rel = "noopener";
+      const strong = document.createElement("strong");
+      strong.textContent = rel.name || rel.tag_name || "Release";
+      titleLink.appendChild(strong);
+
+      const dateSpan = document.createElement("span");
+      dateSpan.className = "changelog-date";
+      const relDate = rel.published_at ? fmtDate(rel.published_at) : "";
+      dateSpan.textContent = rel.prerelease ? `${relDate} · Pre-release` : relDate;
+
+      head.appendChild(titleLink);
+      head.appendChild(dateSpan);
+      card.appendChild(head);
+
+      const rawBody = (rel.body || "").trim();
+      const lines = rawBody
+        .split(/\r?\n/)
+        .map((l) => l.trim())
+        .filter((l) => l.startsWith("- ") || l.startsWith("* "))
+        .map((l) => l.slice(2).replace(/\*\*([^*]+)\*\*/g, "$1").trim())
+        .slice(0, 8);
+
+      const ul = document.createElement("ul");
+      if (lines.length > 0) {
+        lines.forEach((txt) => {
+          const li = document.createElement("li");
+          li.textContent = txt;
+          ul.appendChild(li);
+        });
+      } else {
+        const li = document.createElement("li");
+        li.textContent = rawBody
+          ? rawBody.split(/\r?\n/)[0].slice(0, 220)
+          : `Published ${rel.tag_name || "build"} via GitHub Actions.`;
+        ul.appendChild(li);
+      }
+      card.appendChild(ul);
+      changelogList.appendChild(card);
+    });
+  };
+
+  fetch("https://api.github.com/repos/jojin1709/uniemu/releases?per_page=8")
     .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
-    .then((data) => {
+    .then((releases) => {
+      if (!Array.isArray(releases) || releases.length === 0) return;
+      renderReleaseChangelog(releases);
+
+      const data = releases.find((rel) => !rel.draft && !rel.prerelease) || releases[0];
+      if (!data) return;
       const tag = data.tag_name || "v0.1.0";
       const dateStr = data.published_at ? fmtDate(data.published_at) : "";
       const assets = Array.isArray(data.assets) ? data.assets : [];
