@@ -88,6 +88,7 @@ export component StoreScreen inherits Rectangle {
     in property <[EmulatorItem]> emulators: [];
     in property <string> downloading-emu-id: "";
     in property <string> download-status: "";
+    in property <int> download-progress: 0;
 
     callback download-emulator(string);
     callback open-emulators();
@@ -225,6 +226,21 @@ export component StoreScreen inherits Rectangle {
                                 color: downloading-emu-id == emu.id ? Theme.accent-blue : Theme.text-secondary;
                                 overflow: elide;
                             }
+
+                            if downloading-emu-id == emu.id: Rectangle {
+                                height: 5px;
+                                border-radius: 2.5px;
+                                background: #ffffff18;
+                                Rectangle {
+                                    x: 0;
+                                    y: 0;
+                                    height: 100%;
+                                    width: parent.width * Math.clamp(download-progress, 0, 100) / 100;
+                                    border-radius: 2.5px;
+                                    background: Theme.accent-blue;
+                                    animate width { duration: 120ms; easing: ease-out; }
+                                }
+                            }
                         }
 
                         VerticalLayout {
@@ -247,7 +263,7 @@ export component StoreScreen inherits Rectangle {
                                 }
                                 Text {
                                     text: downloading-emu-id == emu.id
-                                        ? "Downloading..."
+                                        ? ("Downloading " + download-progress + "%")
                                         : (emu.update_available ? "Update" : (emu.installed ? "Reinstall" : "Install"));
                                     font-size: 12px;
                                     font-weight: 700;

@@ -11,6 +11,7 @@ export component GameOptionsOverlay inherits Rectangle {
     callback save-launch-args(string, string);
     callback change-cover(string);
     callback refresh-cover(string);
+    callback open-save-folder(string);
     callback remove-game(string);
     callback close();
 
@@ -209,6 +210,34 @@ export component GameOptionsOverlay inherits Rectangle {
                             color: Theme.accent-blue;
                             vertical-alignment: center;
                         }
+                    }
+                }
+            }
+
+            GlassCard {
+                height: 44px;
+                interactive: true;
+                clicked => { root.open-save-folder(game.id); }
+
+                HorizontalLayout {
+                    padding-left: 14px;
+                    padding-right: 14px;
+                    spacing: 10px;
+                    VerticalLayout {
+                        alignment: center;
+                        Image {
+                            source: @image-url("../icons/folder.svg");
+                            width: 17px;
+                            height: 17px;
+                            colorize: Theme.text-primary;
+                        }
+                    }
+                    Text {
+                        text: "Open Save / Game Folder";
+                        font-size: 13px;
+                        font-weight: 500;
+                        color: Theme.text-primary;
+                        vertical-alignment: center;
                     }
                 }
             }
@@ -934,6 +963,150 @@ export component ControlsHelpOverlay inherits Rectangle {
                     Text {
                         text: "Got it";
                         font-size: 12px;
+                        font-weight: 700;
+                        color: #050a14;
+                        horizontal-alignment: center;
+                        vertical-alignment: center;
+                    }
+                }
+            }
+        }
+    }
+}
+
+export component ArchiveExtractOverlay inherits Rectangle {
+    in property <string> archive-path: "";
+    in-out property <string> password: "";
+    in property <bool> busy: false;
+    in property <string> status-text: "";
+
+    callback start-extract(string, string);
+    callback close();
+
+    background: #030710cc;
+
+    TouchArea {
+        clicked => {
+            if (!busy) { root.close(); }
+        }
+    }
+
+    Rectangle {
+        width: 500px;
+        height: arch-col.preferred-height;
+        border-radius: 20px;
+        background: #0e1626f5;
+        border-width: 1px;
+        border-color: #ffffff2a;
+        drop-shadow-blur: 40px;
+        drop-shadow-color: #000000cc;
+
+        TouchArea {}
+
+        arch-col := VerticalLayout {
+            padding: 26px;
+            spacing: 16px;
+
+            HorizontalLayout {
+                alignment: space-between;
+                VerticalLayout {
+                    spacing: 4px;
+                    horizontal-stretch: 1;
+                    Text {
+                        text: "Extract .rar / .7z / .zip Archive";
+                        font-size: 20px;
+                        font-weight: 700;
+                        color: Theme.text-primary;
+                    }
+                    Text {
+                        text: archive-path;
+                        font-size: 12px;
+                        color: Theme.text-muted;
+                        overflow: elide;
+                    }
+                }
+                GlassCard {
+                    width: 34px;
+                    height: 34px;
+                    corner-radius: 17px;
+                    interactive: !busy;
+                    clicked => { if (!busy) { root.close(); } }
+                    Image {
+                        source: @image-url("../icons/close.svg");
+                        width: 16px;
+                        height: 16px;
+                        colorize: Theme.text-primary;
+                        horizontal-alignment: center;
+                        vertical-alignment: center;
+                    }
+                }
+            }
+
+            Text {
+                text: "Extracts downloaded game archives into an adjacent folder and automatically scans for games or .pkg files.";
+                font-size: 13px;
+                color: Theme.text-secondary;
+                wrap: word-wrap;
+            }
+
+            VerticalLayout {
+                spacing: 6px;
+                Text {
+                    text: "Archive Password (optional — e.g. SuperPSX, leave empty if none)";
+                    font-size: 12px;
+                    font-weight: 600;
+                    color: Theme.text-secondary;
+                }
+                LineEdit {
+                    text <=> root.password;
+                    placeholder-text: "Leave blank if no password";
+                    enabled: !busy;
+                }
+            }
+
+            if status-text != "": Text {
+                text: status-text;
+                font-size: 12px;
+                color: Theme.accent-blue;
+                wrap: word-wrap;
+            }
+
+            HorizontalLayout {
+                spacing: 10px;
+                alignment: end;
+
+                GlassCard {
+                    width: 96px;
+                    height: 38px;
+                    corner-radius: 19px;
+                    interactive: !busy;
+                    clicked => { if (!busy) { root.close(); } }
+                    Text {
+                        text: "Cancel";
+                        font-size: 13px;
+                        font-weight: 600;
+                        color: Theme.text-primary;
+                        horizontal-alignment: center;
+                        vertical-alignment: center;
+                    }
+                }
+
+                Rectangle {
+                    width: 148px;
+                    height: 38px;
+                    border-radius: 19px;
+                    background: busy ? #5aa2ff55 : (arch-go-ta.has-hover ? #7ab6ff : Theme.accent-blue);
+                    arch-go-ta := TouchArea {
+                        mouse-cursor: busy ? default : pointer;
+                        clicked => {
+                            if (!busy) {
+                                root.start-extract(root.archive-path, root.password);
+                            }
+                        }
+                    }
+                    Text {
+                        text: busy ? "Extracting..." : "Extract & Scan";
+                        font-size: 13px;
                         font-weight: 700;
                         color: #050a14;
                         horizontal-alignment: center;

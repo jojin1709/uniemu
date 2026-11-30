@@ -231,6 +231,123 @@ fn extract_pkg_sys_entries(pkg_tool: &Path, pkg_path: &Path, pass: &str, out_dir
     }
 }
 
+/// Extracts a `.rar`, `.7z`, or `.zip` archive (with optional password) into
+/// `<archive_parent>/<stem>/` using installed 7-Zip (`7z.exe`), WinRAR (`UnRAR.exe`),
+/// or Windows built-in `Expand-Archive` for unencrypted `.zip` files.
+pub fn extract_archive_with_password(
+    archive_path: &Path,
+    password: &str,
+    on_status: impl Fn(&str),
+) -> Result<PathBuf, String> {
+    if !archive_path.is_file() {
+        return Err("Selected archive file does not exist".to_string());
+    }
+    let parent = archive_path
+        .parent()
+        .ok_or_else(|| "Invalid archive path".to_string())?;
+    let stem = archive_path
+        .file_stem()
+        .and_then(|s| s.to_str())
+        .unwrap_or("extracted");
+    let out_dir = parent.join(stem);
+    std::fs::create_dir_all(&out_dir).map_err(|e| e.to_string())?;
+
+    let ext = archive_path
+        .extension()
+        .and_then(|e| e.to_str())
+        .unwrap_or("")
+        .to_ascii_lowercase();
+    let pass = password.trim();
+
+    #[cfg(not(target_os = "windows"))]
+    {
+        let _ = (ext, pass, on_status);
+        Err("In-app archive extraction is currently supported on Windows".to_string())
+    }
+
+    #[cfg(target_os = "windows")]
+    {
+        use std::os::windows::process::CommandExt;
+        const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+
+        on_status("Extracting archive (this may take a moment)...");
+
+        let seven_z = [
+            r"C:\Program Files\7-Zip\7z.exe",
+            r"C:\Program Files (x86)\7-Zip\7z.exe",
+        ]
+        .into_iter()
+        .map(PathBuf::from)
+        .find(|p| p.is_file());
+
+        if let Some(exe) = seven_z {
+            let p_arg = format!("-p{pass}");
+            let o_arg = format!("-o{}", out_dir.to_string_lossy());
+            let out = std::process::Command::new(&exe)
+                .args(["x", "-y", &p_arg, &o_arg])
+                .arg(archive_path)
+                .creation_flags(CREATE_NO_WINDOW)
+                .output()
+                .map_err(|e| e.to_string())?;
+            if out.status.success() {
+                return Ok(out_dir);
+            }
+            let err = String::from_utf8_lossy(&out.stderr);
+            let msg = err.lines().next().unwrap_or("7-Zip extraction failed (check password)").trim();
+            return Err(msg.to_string());
+        }
+
+        if ext == "rar" {
+            let unrar = [
+                r"C:\Program Files\WinRAR\UnRAR.exe",
+                r"C:\Program Files (x86)\WinRAR\UnRAR.exe",
+            ]
+            .into_iter()
+            .map(PathBuf::from)
+            .find(|p| p.is_file());
+            if let Some(exe) = unrar {
+                let p_arg = if pass.is_empty() {
+                    "-p-".to_string()
+                } else {
+                    format!("-p{pass}")
+                };
+                let mut dest_arg = out_dir.to_string_lossy().to_string();
+                if !dest_arg.ends_with('\\') {
+                    dest_arg.push('\\');
+                }
+                let out = std::process::Command::new(&exe)
+                    .args(["x", "-y", &p_arg])
+                    .arg(archive_path)
+                    .arg(&dest_arg)
+                    .creation_flags(CREATE_NO_WINDOW)
+                    .output()
+                    .map_err(|e| e.to_string())?;
+                if out.status.success() {
+                    return Ok(out_dir);
+                }
+                return Err("WinRAR/UnRAR extraction failed (check password)".to_string());
+            }
+        }
+
+        if ext == "zip" && pass.is_empty() {
+            let src = archive_path.to_string_lossy().replace('\'', "''");
+            let dst = out_dir.to_string_lossy().replace('\'', "''");
+            let ps = format!("Expand-Archive -Path '{src}' -DestinationPath '{dst}' -Force");
+            let out = std::process::Command::new("powershell")
+                .args(["-NoProfile", "-NonInteractive", "-Command", &ps])
+                .creation_flags(CREATE_NO_WINDOW)
+                .output()
+                .map_err(|e| e.to_string())?;
+            if out.status.success() {
+                return Ok(out_dir);
+            }
+            return Err("Failed to extract .zip archive".to_string());
+        }
+
+        Err("7-Zip (or WinRAR for .rar) is required to extract password-protected .rar/.7z archives. Install 7-Zip from 7-zip.org and try again.".to_string())
+    }
+}
+
 /// Flattens `PkgTool`'s `uroot/` and `Sc0/` layout into `<out_dir>/eboot.bin` + `<out_dir>/sce_sys/`
 /// so `shadPS4` and UniEmu's scanner see a clean unpacked PS4 game folder directly.
 fn normalize_pkgtool_layout(out_dir: &Path) {

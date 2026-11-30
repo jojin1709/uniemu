@@ -6,7 +6,7 @@ import { LibraryScreen } from "components/library_screen.slint";
 import { EmulatorsScreen } from "components/emulators_screen.slint";
 import { AboutScreen } from "components/about_screen.slint";
 import { StoreScreen } from "components/store_screen.slint";
-import { GameOptionsOverlay, ErrorDialogOverlay, PkgExtractOverlay, QuickSettingsDrawer, ControlsHelpOverlay } from "components/overlays.slint";
+import { GameOptionsOverlay, ErrorDialogOverlay, PkgExtractOverlay, QuickSettingsDrawer, ControlsHelpOverlay, ArchiveExtractOverlay } from "components/overlays.slint";
 
 component ButtonHint inherits HorizontalLayout {
     in property <string> badge;
@@ -93,6 +93,13 @@ export component MainWindow inherits Window {
     in-out property <string> pkg-extract-passcode: "00000000000000000000000000000000";
     in-out property <bool> pkg-extract-busy: false;
     in-out property <string> pkg-extract-status: "";
+    in-out property <int> download-progress: 0;
+    in-out property <bool> game-running: false;
+    in-out property <bool> archive-extract-open: false;
+    in-out property <string> archive-extract-path: "";
+    in-out property <string> archive-extract-password: "";
+    in-out property <bool> archive-extract-busy: false;
+    in-out property <string> archive-extract-status: "";
     in-out property <bool> controls-help-open: false;
 
     in property <string> clock-text: "9:41 PM";
@@ -151,6 +158,10 @@ export component MainWindow inherits Window {
     callback open-pkg-extract(string);
     callback start-pkg-extract(string, string);
     callback edit-shadps4-keys();
+    callback stop-running-game();
+    callback open-save-folder(string);
+    callback open-archive-extract();
+    callback start-archive-extract(string, string);
 
     // Library filter callback
     callback library-filter-changed(string, string, string);
@@ -392,6 +403,7 @@ export component MainWindow inherits Window {
                     dock-index <=> root.home-dock-index;
                     controller-connected: root.controller-connected;
                     controller-name: root.controller-name;
+                    game-running: root.game-running;
 
                     select-game(idx) => { root.select-home-game(idx); }
                     play-game(idx) => {
@@ -399,6 +411,7 @@ export component MainWindow inherits Window {
                             root.play-game-by-id(root.home-games[idx].id);
                         }
                     }
+                    stop-running-game => { root.stop-running-game(); }
                     open-options(idx) => {
                         if (idx >= 0 && idx < root.home-games.length) {
                             root.open-game-options(root.home-games[idx].id);
@@ -433,6 +446,7 @@ export component MainWindow inherits Window {
                     scanning: root.scanning;
                     downloading-emu-id: root.downloading-emu-id;
                     download-status: root.download-status;
+                    download-progress: root.download-progress;
                     browse-emulator(id) => { root.browse-emulator(id); }
                     download-emulator(id) => { root.download-emulator(id); }
                     launch-emulator(id) => { root.launch-emulator(id); }
@@ -441,6 +455,7 @@ export component MainWindow inherits Window {
                     add-game-folder => { root.add-game-folder(); }
                     remove-game-folder(p) => { root.remove-game-folder(p); }
                     rescan-folders => { root.rescan-folders(); }
+                    open-archive-extract => { root.open-archive-extract(); }
                     open-url(u) => { root.open-url(u); }
                     clear-all-games => { root.clear-all-games(); }
                     go-back => { root.active-screen = ActiveScreen.home; }
@@ -473,6 +488,7 @@ export component MainWindow inherits Window {
                     emulators: root.emulators;
                     downloading-emu-id: root.downloading-emu-id;
                     download-status: root.download-status;
+                    download-progress: root.download-progress;
                     download-emulator(id) => { root.download-emulator(id); }
                     open-emulators => { root.active-screen = ActiveScreen.emulators; }
                     open-url(u) => { root.open-url(u); }
@@ -486,15 +502,17 @@ export component MainWindow inherits Window {
                         alignment: center;
                         spacing: 12px;
                         Text {
-                            text: active-screen == ActiveScreen.media ? "Media" : "Downloads";
-                            font-size: 36px;
+                            text: active-screen == ActiveScreen.downloads ? "Downloads & Activity" : "Media";
+                            font-size: 32px;
                             font-weight: 700;
                             color: Theme.text-primary;
                             horizontal-alignment: center;
                         }
                         Text {
-                            text: "No items available yet. Press Esc or Back to return to Games.";
-                            font-size: 15px;
+                            text: downloading-emu-id != ""
+                                ? ("Downloading " + downloading-emu-id + ": " + download-status)
+                                : (update-busy ? update-status : "No active downloads. Visit Store or Emulators to install tools.");
+                            font-size: 14px;
                             color: Theme.text-secondary;
                             horizontal-alignment: center;
                         }
@@ -539,6 +557,7 @@ export component MainWindow inherits Window {
         save-launch-args(id, args) => { root.save-launch-args(id, args); }
         change-cover(id) => { root.change-cover(id); }
         refresh-cover(id) => { root.refresh-cover(id); }
+        open-save-folder(id) => { root.open-save-folder(id); }
         remove-game(id) => { root.remove-game(id); }
         close => { root.options-open = false; }
     }
@@ -573,6 +592,18 @@ export component MainWindow inherits Window {
         status-text: root.pkg-extract-status;
         start-extract(gid, pass) => { root.start-pkg-extract(gid, pass); }
         close => { root.pkg-extract-open = false; }
+    }
+
+    // Archive (.rar/.7z/.zip) password extractor modal
+    if archive-extract-open: ArchiveExtractOverlay {
+        width: 100%;
+        height: 100%;
+        archive-path: root.archive-extract-path;
+        password <=> root.archive-extract-password;
+        busy: root.archive-extract-busy;
+        status-text: root.archive-extract-status;
+        start-extract(apath, pass) => { root.start-archive-extract(apath, pass); }
+        close => { root.archive-extract-open = false; }
     }
 
     // Keyboard & Controller Guide overlay

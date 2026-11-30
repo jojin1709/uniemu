@@ -31,7 +31,7 @@ pub fn download_and_extract_windows(
     emu_id: &str,
     repo: &str,
     dest_dir: &std::path::Path,
-    on_status: impl Fn(&str),
+    on_status: impl Fn(u8, &str),
 ) -> Result<PathBuf, String> {
     #[cfg(not(target_os = "windows"))]
     {
@@ -44,7 +44,7 @@ pub fn download_and_extract_windows(
         use std::os::windows::process::CommandExt;
         const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 
-        on_status("Fetching release...");
+        on_status(0, "Fetching release...");
         let api_url = format!("https://api.github.com/repos/{repo}/releases/latest");
         let ps_fetch = format!(
             "[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12; \
@@ -68,16 +68,16 @@ pub fn download_and_extract_windows(
             return Err("Could not resolve Windows .zip release asset".to_string());
         }
 
-        on_status("Downloading 0%...");
+        on_status(0, "Downloading 0%...");
         let zip_path = std::env::temp_dir().join(format!("uniemu_{emu_id}.zip"));
         let zip_str = zip_path.to_string_lossy().replace('\'', "''");
         let dest_str = dest_dir.to_string_lossy().replace('\'', "''");
 
-        crate::updater::download_file_with_progress(&download_url, &zip_path, |_pct, msg| {
-            on_status(msg);
+        crate::updater::download_file_with_progress(&download_url, &zip_path, |pct, msg| {
+            on_status(pct, msg);
         })?;
 
-        on_status("Extracting...");
+        on_status(100, "Extracting...");
         if dest_dir.exists() {
             let _ = std::fs::remove_dir_all(dest_dir);
         }

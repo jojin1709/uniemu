@@ -11,9 +11,11 @@ export component HomeScreen inherits Rectangle {
     in-out property <int> dock-index: 0;
     in property <bool> controller-connected: true;
     in property <string> controller-name: "PC Keyboard";
+    in property <bool> game-running: false;
 
     callback select-game(int);
     callback play-game(int);
+    callback stop-running-game();
     callback open-options(int);
     callback open-library();
     callback navigate(ActiveScreen);
@@ -318,6 +320,27 @@ export component HomeScreen inherits Rectangle {
                                 root.play-game(display-game-idx);
                             }
                         }
+                    }
+                }
+
+                if game-running: Rectangle {
+                    width: 132px;
+                    height: 48px;
+                    border-radius: 24px;
+                    background: stop-ta.has-hover ? #ef444444 : #ef444426;
+                    border-width: 1px;
+                    border-color: #ef444488;
+                    stop-ta := TouchArea {
+                        mouse-cursor: pointer;
+                        clicked => { root.stop-running-game(); }
+                    }
+                    Text {
+                        text: "Stop Game";
+                        font-size: 14px;
+                        font-weight: 700;
+                        color: #fca5a5;
+                        horizontal-alignment: center;
+                        vertical-alignment: center;
                     }
                 }
 

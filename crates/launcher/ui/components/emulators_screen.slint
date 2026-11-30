@@ -9,6 +9,7 @@ export component EmulatorsScreen inherits Rectangle {
     in property <bool> scanning: false;
     in property <string> downloading-emu-id: "";
     in property <string> download-status: "";
+    in property <int> download-progress: 0;
 
     callback browse-emulator(string);
     callback download-emulator(string);
@@ -17,6 +18,7 @@ export component EmulatorsScreen inherits Rectangle {
     callback apply-emulator-preset(string);
     callback add-game-folder();
     callback remove-game-folder(string);
+    callback open-archive-extract();
     callback rescan-folders();
     callback open-url(string);
     callback clear-all-games();
@@ -53,6 +55,23 @@ export component EmulatorsScreen inherits Rectangle {
             HorizontalLayout {
                 spacing: 12px;
                 alignment: end;
+
+                GlassCard {
+                    width: 158px;
+                    height: 40px;
+                    corner-radius: 20px;
+                    interactive: true;
+                    clicked => { root.open-archive-extract(); }
+
+                    Text {
+                        text: "Extract Archive...";
+                        font-size: 13px;
+                        font-weight: 600;
+                        color: Theme.accent-blue;
+                        horizontal-alignment: center;
+                        vertical-alignment: center;
+                    }
+                }
 
                 GlassCard {
                     width: 150px;
@@ -232,10 +251,27 @@ export component EmulatorsScreen inherits Rectangle {
                                             }
 
                                             Text {
-                                                text: emu.exe_path != "" ? emu.exe_path : "No executable selected";
+                                                text: downloading-emu-id == emu.id && download-status != ""
+                                                    ? download-status
+                                                    : (emu.exe_path != "" ? emu.exe_path : "No executable selected");
                                                 font-size: 12px;
-                                                color: Theme.text-secondary;
+                                                color: downloading-emu-id == emu.id ? Theme.accent-blue : Theme.text-secondary;
                                                 overflow: elide;
+                                            }
+
+                                            if downloading-emu-id == emu.id: Rectangle {
+                                                height: 5px;
+                                                border-radius: 2.5px;
+                                                background: #ffffff18;
+                                                Rectangle {
+                                                    x: 0;
+                                                    y: 0;
+                                                    height: 100%;
+                                                    width: parent.width * Math.clamp(download-progress, 0, 100) / 100;
+                                                    border-radius: 2.5px;
+                                                    background: Theme.accent-blue;
+                                                    animate width { duration: 120ms; easing: ease-out; }
+                                                }
                                             }
                                         }
                                     }
@@ -278,7 +314,7 @@ export component EmulatorsScreen inherits Rectangle {
 
                                                 Text {
                                                     text: downloading-emu-id == emu.id
-                                                        ? (download-status != "" ? download-status : "Downloading...")
+                                                        ? ("Downloading " + download-progress + "%")
                                                         : (emu.installed ? "Update" : "Download");
                                                     font-size: 12px;
                                                     font-weight: 600;

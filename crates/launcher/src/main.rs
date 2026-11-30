@@ -701,6 +701,9 @@ fn main() -> Result<(), slint::PlatformError> {
                     if let Ok(mut st) = state_arc.lock() {
                         st.active_emulator_pid = Some(child_pid);
                     }
+                    if let Some(win) = weak.upgrade() {
+                        win.set_game_running(true);
+                    }
                     show_timed_toast(weak.clone(), format!("Launching {}...", game.title));
                     let state_bg = state_arc.clone();
                     let weak_bg = weak.clone();
@@ -738,6 +741,7 @@ fn main() -> Result<(), slint::PlatformError> {
                             && detect_shadps4_psvr_required();
                         let _ = slint::invoke_from_event_loop(move || {
                             if let Some(win) = weak_bg.upgrade() {
+                                win.set_game_running(false);
                                 if let Ok(st) = state_bg.lock() {
                                     sync_ui_from_state(&win, &st);
                                 }
@@ -796,6 +800,136 @@ fn main() -> Result<(), slint::PlatformError> {
                 weak.clone(),
                 "Launch shadPS4 once to generate input_config/default.ini".to_string(),
             );
+        });
+    }
+
+    {
+        let weak = window.as_weak();
+        let state_arc = state.clone();
+        window.on_stop_running_game(move || {
+            let pid_opt = state_arc
+                .lock()
+                .ok()
+                .and_then(|mut st| st.active_emulator_pid.take());
+            if let Some(pid) = pid_opt {
+                kill_process_tree(pid);
+            }
+            if let Some(win) = weak.upgrade() {
+                win.set_game_running(false);
+            }
+            show_timed_toast(weak.clone(), "Stopped running game".to_string());
+        });
+    }
+    {
+        let _weak = window.as_weak();
+        let state_arc = state.clone();
+        window.on_open_save_folder(move |id| {
+            let id_str = id.to_string();
+            let game_opt = state_arc
+                .lock()
+                .ok()
+                .and_then(|st| st.games.iter().find(|g| g.id == id_str).cloned());
+            let Some(game) = game_opt else { return };
+
+            #[cfg(target_os = "windows")]
+            {
+                let mut target = game
+                    .rom_path
+                    .parent()
+                    .unwrap_or_else(|| std::path::Path::new("."))
+                    .to_path_buf();
+                if game.console == emu_core::Console::Ps4 {
+                    if let Ok(appdata) = std::env::var("APPDATA") {
+                        let shad_home = PathBuf::from(appdata).join("shadPS4").join("home");
+                        if shad_home.is_dir() {
+                            target = shad_home;
+                        }
+                    }
+                }
+                let _ = std::process::Command::new("explorer").arg(&target).spawn();
+            }
+            #[cfg(not(target_os = "windows"))]
+            {
+                let _ = (game, &_weak);
+            }
+        });
+    }
+
+    {
+        let weak = window.as_weak();
+        window.on_open_archive_extract(move || {
+            let Some(path) = rfd::FileDialog::new()
+                .set_title("Select Game Archive (.rar, .7z, .zip)")
+                .add_filter("Archives", &["rar", "7z", "zip"])
+                .pick_file()
+            else {
+                return;
+            };
+            if let Some(win) = weak.upgrade() {
+                win.set_archive_extract_path(path.to_string_lossy().as_ref().into());
+                win.set_archive_extract_password("".into());
+                win.set_archive_extract_status("".into());
+                win.set_archive_extract_busy(false);
+                win.set_archive_extract_open(true);
+            }
+        });
+    }
+    {
+        let weak = window.as_weak();
+        let state_arc = state.clone();
+        window.on_start_archive_extract(move |apath, pass| {
+            let archive_path = PathBuf::from(apath.as_str());
+            let pass_str = pass.to_string();
+            if let Some(win) = weak.upgrade() {
+                win.set_archive_extract_busy(true);
+                win.set_archive_extract_status("Starting extraction...".into());
+            }
+            let weak_bg = weak.clone();
+            let state_bg = state_arc.clone();
+            thread::spawn(move || {
+                let res = pkg_extractor::extract_archive_with_password(
+                    &archive_path,
+                    &pass_str,
+                    |status| {
+                        let w = weak_bg.clone();
+                        let s = status.to_string();
+                        let _ = slint::invoke_from_event_loop(move || {
+                            if let Some(win) = w.upgrade() {
+                                win.set_archive_extract_status(s.into());
+                            }
+                        });
+                    },
+                );
+                let _ = slint::invoke_from_event_loop(move || {
+                    let Some(win) = weak_bg.upgrade() else { return };
+                    win.set_archive_extract_busy(false);
+                    match res {
+                        Ok(out_dir) => {
+                            win.set_archive_extract_open(false);
+                            let (folders, db_path) = {
+                                let Ok(mut st) = state_bg.lock() else { return };
+                                if !st.settings.game_folders.contains(&out_dir)
+                                    && archive_path
+                                        .parent()
+                                        .is_none_or(|p| !st.settings.game_folders.contains(&p.to_path_buf()))
+                                {
+                                    st.settings.game_folders.push(out_dir);
+                                    let _ = st.settings.save(&st.settings_path);
+                                }
+                                (st.settings.game_folders.clone(), st.db_path.clone())
+                            };
+                            spawn_library_scan(state_bg, weak_bg.clone(), folders, db_path, false);
+                            show_timed_toast(
+                                weak_bg,
+                                "Archive extracted! Scanning for games...".to_string(),
+                            );
+                        }
+                        Err(err) => {
+                            win.set_archive_extract_status(err.into());
+                        }
+                    }
+                });
+            });
         });
     }
 
@@ -985,17 +1119,20 @@ fn main() -> Result<(), slint::PlatformError> {
             let dest_dir = default_data_dir().join("emulators").join(&id_str);
             if let Some(win) = weak.upgrade() {
                 win.set_downloading_emu_id(id_str.clone().into());
+                win.set_download_progress(0);
                 win.set_download_status("Fetching release...".into());
             }
 
             let weak_bg = weak.clone();
             let state_bg = state_arc.clone();
             thread::spawn(move || {
-                let res = emu_downloader::download_and_extract_windows(&id_str, repo, &dest_dir, |status| {
+                let res = emu_downloader::download_and_extract_windows(&id_str, repo, &dest_dir, |pct, status| {
                     let w = weak_bg.clone();
                     let s = status.to_string();
+                    let p = i32::from(pct);
                     let _ = slint::invoke_from_event_loop(move || {
                         if let Some(win) = w.upgrade() {
+                            win.set_download_progress(p);
                             win.set_download_status(s.into());
                         }
                     });
@@ -1004,6 +1141,7 @@ fn main() -> Result<(), slint::PlatformError> {
                 let _ = slint::invoke_from_event_loop(move || {
                     if let Some(win) = weak_bg.upgrade() {
                         win.set_downloading_emu_id("".into());
+                        win.set_download_progress(0);
                         win.set_download_status("".into());
                     }
                     match res {
