@@ -31,6 +31,23 @@ struct AppState {
     showing_demo: bool,
     pending_update_url: Option<String>,
     emu_updates: std::collections::HashMap<String, (bool, bool)>,
+    active_emulator_pid: Option<u32>,
+}
+
+fn kill_process_tree(pid: u32) {
+    #[cfg(target_os = "windows")]
+    {
+        use std::os::windows::process::CommandExt;
+        const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+        let _ = std::process::Command::new("taskkill")
+            .args(["/F", "/T", "/PID", &pid.to_string()])
+            .creation_flags(CREATE_NO_WINDOW)
+            .output();
+    }
+    #[cfg(not(target_os = "windows"))]
+    {
+        let _ = pid;
+    }
 }
 
 fn set_crossfade_backdrop(win: &MainWindow, img: slint::Image) {
@@ -466,6 +483,7 @@ fn main() -> Result<(), slint::PlatformError> {
         showing_demo: false,
         pending_update_url: None,
         emu_updates: std::collections::HashMap::new(),
+        active_emulator_pid: None,
     }));
 
     let window = MainWindow::new()?;
@@ -679,6 +697,10 @@ fn main() -> Result<(), slint::PlatformError> {
             let config = LaunchConfig::from_args_str(game.launch_args.as_deref());
             match registry.launch_game(&game, &config) {
                 Ok(mut child) => {
+                    let child_pid = child.id();
+                    if let Ok(mut st) = state_arc.lock() {
+                        st.active_emulator_pid = Some(child_pid);
+                    }
                     show_timed_toast(weak.clone(), format!("Launching {}...", game.title));
                     let state_bg = state_arc.clone();
                     let weak_bg = weak.clone();
@@ -692,6 +714,12 @@ fn main() -> Result<(), slint::PlatformError> {
                         }
                         let _ = child.wait();
                         let exit_status = child.try_wait().ok().flatten();
+                        kill_process_tree(child_pid);
+                        if let Ok(mut st) = state_bg.lock() {
+                            if st.active_emulator_pid == Some(child_pid) {
+                                st.active_emulator_pid = None;
+                            }
+                        }
                         let elapsed = started.elapsed().as_secs();
                         if let Ok(db) = LibraryDb::open(&db_path) {
                             if elapsed > 0 {
@@ -1408,5 +1436,11 @@ fn main() -> Result<(), slint::PlatformError> {
         }
     });
 
-    window.run()
+    let res = window.run();
+    if let Ok(mut st) = state.lock() {
+        if let Some(pid) = st.active_emulator_pid.take() {
+            kill_process_tree(pid);
+        }
+    }
+    res
 }
