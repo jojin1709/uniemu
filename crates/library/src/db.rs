@@ -332,7 +332,8 @@ impl LibraryDb {
 
         let mut removed = 0usize;
         for (id, rom_path) in rows {
-            if !crate::scanner::is_valid_library_path(Path::new(&rom_path)) {
+            let p = Path::new(&rom_path);
+            if (!rom_path.is_empty() && !p.exists()) || !crate::scanner::is_valid_library_path(p) {
                 removed += self.conn.execute("DELETE FROM games WHERE id = ?1", params![id])?;
             }
         }

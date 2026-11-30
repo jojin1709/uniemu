@@ -138,6 +138,8 @@ pub fn extract_pkg_with_passcode(
     }
 
     normalize_pkgtool_layout(&out_dir);
+    on_status("Extracting sce_sys metadata (param.sfo, icon0.png)...");
+    extract_pkg_sys_entries(&pkg_tool, pkg_path, pass, &out_dir);
 
     if !contains_eboot(&out_dir) {
         return Err(
@@ -147,6 +149,86 @@ pub fn extract_pkg_with_passcode(
     }
 
     Ok(out_dir)
+}
+
+const SYS_ENTRY_MAP: &[(&str, &str)] = &[
+    ("PARAM_SFO", "param.sfo"),
+    ("ICON0_PNG", "icon0.png"),
+    ("PIC0_PNG", "pic0.png"),
+    ("PIC1_PNG", "pic1.png"),
+    ("SND0_AT9", "snd0.at9"),
+    ("PLAYGO_CHUNK_DAT", "playgo-chunk.dat"),
+    ("PLAYGO_CHUNK_SHA", "playgo-chunk.sha"),
+    ("PLAYGO_MANIFEST_XML", "playgo-manifest.xml"),
+    ("PRONUNCIATION_XML", "pronunciation.xml"),
+    ("PRONUNCIATION_SIG", "pronunciation.sig"),
+    ("SHAREPARAM_JSON", "shareparam.json"),
+    ("CHANGEINFO__CHANGEINFO_XML", "changeinfo/changeinfo.xml"),
+    ("TROPHY__TROPHY00_TRP", "trophy/trophy00.trp"),
+    ("LICENSE_DAT", "license.dat"),
+    ("LICENSE_INFO", "license.info"),
+    ("NPTITLE_DAT", "nptitle.dat"),
+    ("NPBIND_DAT", "npbind.dat"),
+    ("PSRESERVED_DAT", "psreserved.dat"),
+];
+
+fn run_pkg_tool(pkg_tool: &Path, args: &[&str]) -> Option<std::process::Output> {
+    let mut cmd = std::process::Command::new(pkg_tool);
+    cmd.args(args);
+    #[cfg(target_os = "windows")]
+    {
+        use std::os::windows::process::CommandExt;
+        const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+        cmd.creation_flags(CREATE_NO_WINDOW);
+    }
+    cmd.output().ok()
+}
+
+/// Extracts `sce_sys` metadata entries (`param.sfo`, `icon0.png`, `trophy00.trp`, etc.)
+/// using `PkgTool.exe pkg_listentries` + `pkg_extractentry`, since `pkg_extract` only
+/// unpacks the inner PFS (`uroot/`).
+fn extract_pkg_sys_entries(pkg_tool: &Path, pkg_path: &Path, pass: &str, out_dir: &Path) {
+    let pkg_str = pkg_path.to_string_lossy();
+    let Some(list_out) = run_pkg_tool(pkg_tool, &["pkg_listentries", &pkg_str]) else {
+        return;
+    };
+    if !list_out.status.success() {
+        return;
+    }
+
+    let sce_sys = out_dir.join("sce_sys");
+    let _ = std::fs::create_dir_all(&sce_sys);
+
+    let listing = String::from_utf8_lossy(&list_out.stdout);
+    for line in listing.lines() {
+        let cols: Vec<&str> = line.split_whitespace().collect();
+        // Format: Offset Size Flags Index [Enc] Name
+        if cols.len() < 5 {
+            continue;
+        }
+        let index = cols[3];
+        if !index.chars().all(|c| c.is_ascii_digit()) {
+            continue;
+        }
+        let name = cols[cols.len() - 1];
+        let Some(&(_, rel_dest)) = SYS_ENTRY_MAP.iter().find(|&&(entry_name, _)| entry_name == name)
+        else {
+            continue;
+        };
+
+        let dest = sce_sys.join(rel_dest);
+        if dest.is_file() {
+            continue;
+        }
+        if let Some(parent) = dest.parent() {
+            let _ = std::fs::create_dir_all(parent);
+        }
+        let dest_str = dest.to_string_lossy();
+        let _ = run_pkg_tool(
+            pkg_tool,
+            &["pkg_extractentry", "--passcode", pass, &pkg_str, index, &dest_str],
+        );
+    }
 }
 
 /// Flattens `PkgTool`'s `uroot/` and `Sc0/` layout into `<out_dir>/eboot.bin` + `<out_dir>/sce_sys/`
