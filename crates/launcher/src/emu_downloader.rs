@@ -68,23 +68,14 @@ pub fn download_and_extract_windows(
             return Err("Could not resolve Windows .zip release asset".to_string());
         }
 
-        on_status("Downloading...");
+        on_status("Downloading 0%...");
         let zip_path = std::env::temp_dir().join(format!("uniemu_{emu_id}.zip"));
         let zip_str = zip_path.to_string_lossy().replace('\'', "''");
         let dest_str = dest_dir.to_string_lossy().replace('\'', "''");
 
-        let ps_dl = format!(
-            "[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12; \
-             Invoke-WebRequest -Uri '{download_url}' -OutFile '{zip_str}' -Headers @{{'User-Agent'='UniEmu'}} -UseBasicParsing"
-        );
-        let dl_out = std::process::Command::new("powershell")
-            .args(["-NoProfile", "-NonInteractive", "-Command", &ps_dl])
-            .creation_flags(CREATE_NO_WINDOW)
-            .output()
-            .map_err(|e| e.to_string())?;
-        if !dl_out.status.success() || !zip_path.is_file() {
-            return Err("Download failed".to_string());
-        }
+        crate::updater::download_file_with_progress(&download_url, &zip_path, |_pct, msg| {
+            on_status(msg);
+        })?;
 
         on_status("Extracting...");
         if dest_dir.exists() {

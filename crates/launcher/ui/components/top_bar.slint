@@ -36,7 +36,7 @@ export component TopBar inherits Rectangle {
                     text: "Games";
                     font-size: 20px * ui-scale;
                     font-weight: 700;
-                    color: Theme.text-primary;
+                    color: active-screen == ActiveScreen.home ? Theme.text-primary : Theme.text-secondary;
                     vertical-alignment: center;
                     y: (parent.height - self.height) / 2;
                 }
@@ -56,6 +56,37 @@ export component TopBar inherits Rectangle {
                 TouchArea {
                     mouse-cursor: pointer;
                     clicked => { root.navigate(ActiveScreen.home); }
+                }
+            }
+
+            Rectangle {
+                width: store-label.preferred-width;
+                height: parent.height;
+
+                store-label := Text {
+                    text: "Store";
+                    font-size: 20px * ui-scale;
+                    font-weight: 700;
+                    color: active-screen == ActiveScreen.store ? Theme.text-primary : Theme.text-secondary;
+                    vertical-alignment: center;
+                    y: (parent.height - self.height) / 2;
+                }
+
+                Rectangle {
+                    y: parent.height - 12px * ui-scale;
+                    height: 3px;
+                    width: active-screen == ActiveScreen.store ? parent.width : 0px;
+                    x: (parent.width - self.width) / 2;
+                    border-radius: 1.5px;
+                    background: Theme.accent-blue;
+                    drop-shadow-blur: 10px;
+                    drop-shadow-color: Theme.accent-blue;
+                    animate width { duration: 160ms; easing: ease-out; }
+                }
+
+                TouchArea {
+                    mouse-cursor: pointer;
+                    clicked => { root.navigate(ActiveScreen.store); }
                 }
             }
         }

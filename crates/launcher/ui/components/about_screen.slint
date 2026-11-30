@@ -59,6 +59,7 @@ export component AboutScreen inherits Rectangle {
     in property <string> update-status: "Up to date";
     in property <bool> update-available: false;
     in property <bool> update-busy: false;
+    in property <int> update-progress: 0;
 
     callback open-data-folder();
     callback reset-app-data();
@@ -244,6 +245,21 @@ export component AboutScreen inherits Rectangle {
                                 wrap: word-wrap;
                             }
 
+                            if update-busy: Rectangle {
+                                height: 6px;
+                                border-radius: 3px;
+                                background: #ffffff18;
+                                Rectangle {
+                                    x: 0;
+                                    y: 0;
+                                    height: 100%;
+                                    width: parent.width * Math.clamp(update-progress, 0, 100) / 100;
+                                    border-radius: 3px;
+                                    background: Theme.accent-blue;
+                                    animate width { duration: 120ms; easing: ease-out; }
+                                }
+                            }
+
                             HorizontalLayout {
                                 spacing: 10px;
                                 alignment: start;
@@ -283,7 +299,7 @@ export component AboutScreen inherits Rectangle {
                                         }
                                     }
                                     Text {
-                                        text: "Download & Install";
+                                        text: update-busy ? ("Downloading " + update-progress + "%") : "Download & Install";
                                         font-size: 12px;
                                         font-weight: 700;
                                         color: #050a14;

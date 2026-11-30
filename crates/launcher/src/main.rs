@@ -218,6 +218,32 @@ fn sync_ui_from_state(win: &MainWindow, state: &AppState) {
     win.set_game_folders(ModelRc::from(Rc::new(VecModel::from(folders))));
 }
 
+fn detect_shadps4_psvr_required() -> bool {
+    let mut candidates = Vec::new();
+    if let Ok(appdata) = std::env::var("APPDATA") {
+        candidates.push(PathBuf::from(&appdata).join("shadPS4").join("log").join("shad_log.txt"));
+    }
+    if let Ok(local) = std::env::var("LOCALAPPDATA") {
+        candidates.push(
+            PathBuf::from(&local)
+                .join("UniEmu")
+                .join("emulators")
+                .join("shadps4")
+                .join("user")
+                .join("log")
+                .join("shad_log.txt"),
+        );
+    }
+    for path in candidates {
+        if let Ok(text) = std::fs::read_to_string(path) {
+            if text.contains("PSVR Required: true") {
+                return true;
+            }
+        }
+    }
+    false
+}
+
 fn spawn_library_scan(
     state_arc: Arc<Mutex<AppState>>,
     window_weak: slint::Weak<MainWindow>,
@@ -657,6 +683,7 @@ fn main() -> Result<(), slint::PlatformError> {
                     let state_bg = state_arc.clone();
                     let weak_bg = weak.clone();
                     let gid = game.id.clone();
+                    let game_console = game.console;
 
                     thread::spawn(move || {
                         let started = Instant::now();
@@ -676,14 +703,25 @@ fn main() -> Result<(), slint::PlatformError> {
                                 }
                             }
                         }
-                        let crashed = elapsed < 3
+                        let crashed = elapsed < 4
                             && exit_status.is_some_and(|s| !s.success());
+                        let psvr_required = crashed
+                            && game_console == emu_core::Console::Ps4
+                            && detect_shadps4_psvr_required();
                         let _ = slint::invoke_from_event_loop(move || {
                             if let Some(win) = weak_bg.upgrade() {
                                 if let Ok(st) = state_bg.lock() {
                                     sync_ui_from_state(&win, &st);
                                 }
-                                if crashed {
+                                if psvr_required {
+                                    win.set_error_can_extract_pkg(false);
+                                    win.set_error_dialog_title("PSVR Required".into());
+                                    win.set_error_dialog_message(
+                                        "This PS4 game requires PlayStation VR (PSVR Required: true), which shadPS4 does not support yet.\n\nTry a standard non-VR PS4 game or homebrew."
+                                            .into(),
+                                    );
+                                    win.set_error_dialog_open(true);
+                                } else if crashed {
                                     show_timed_toast(
                                         weak_bg.clone(),
                                         "Emulator exited with an error — check game format or emulator settings".to_string(),
@@ -1208,14 +1246,27 @@ fn main() -> Result<(), slint::PlatformError> {
             };
             if let Some(win) = weak.upgrade() {
                 win.set_update_busy(true);
-                win.set_update_status("Downloading UniEmu-Setup.exe...".into());
+                win.set_update_progress(0);
+                win.set_update_status("Downloading UniEmu-Setup.exe (0%)...".into());
             }
             let weak_bg = weak.clone();
             thread::spawn(move || {
-                let res = updater::download_and_launch_installer(&url);
+                let weak_prog = weak_bg.clone();
+                let res = updater::download_and_launch_installer_with_progress(&url, |pct, msg| {
+                    let w = weak_prog.clone();
+                    let s = msg.to_string();
+                    let p = i32::from(pct);
+                    let _ = slint::invoke_from_event_loop(move || {
+                        if let Some(win) = w.upgrade() {
+                            win.set_update_progress(p);
+                            win.set_update_status(s.into());
+                        }
+                    });
+                });
                 let _ = slint::invoke_from_event_loop(move || {
                     if let Some(win) = weak_bg.upgrade() {
                         win.set_update_busy(false);
+                        win.set_update_progress(0);
                         match res {
                             Ok(_) => {
                                 win.set_update_status("Installer launched!".into());

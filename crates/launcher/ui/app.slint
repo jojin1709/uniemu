@@ -5,6 +5,7 @@ import { HomeScreen } from "components/home_screen.slint";
 import { LibraryScreen } from "components/library_screen.slint";
 import { EmulatorsScreen } from "components/emulators_screen.slint";
 import { AboutScreen } from "components/about_screen.slint";
+import { StoreScreen } from "components/store_screen.slint";
 import { GameOptionsOverlay, ErrorDialogOverlay, PkgExtractOverlay, QuickSettingsDrawer } from "components/overlays.slint";
 
 component ButtonHint inherits HorizontalLayout {
@@ -115,6 +116,7 @@ export component MainWindow inherits Window {
     in-out property <string> update-status: "Up to date";
     in-out property <bool> update-available: false;
     in-out property <bool> update-busy: false;
+    in-out property <int> update-progress: 0;
 
     // Callbacks handled in Rust
     callback select-home-game(int);
@@ -456,6 +458,7 @@ export component MainWindow inherits Window {
                     update-status: root.update-status;
                     update-available: root.update-available;
                     update-busy: root.update-busy;
+                    update-progress: root.update-progress;
                     open-data-folder => { root.open-data-folder(); }
                     reset-app-data => { root.reset-app-data(); }
                     open-url(u) => { root.open-url(u); }
@@ -464,15 +467,24 @@ export component MainWindow inherits Window {
                     back => { root.active-screen = ActiveScreen.home; }
                 }
 
-                if active-screen == ActiveScreen.media || active-screen == ActiveScreen.downloads || active-screen == ActiveScreen.store: Rectangle {
+                if active-screen == ActiveScreen.store: StoreScreen {
+                    emulators: root.emulators;
+                    downloading-emu-id: root.downloading-emu-id;
+                    download-status: root.download-status;
+                    download-emulator(id) => { root.download-emulator(id); }
+                    open-emulators => { root.active-screen = ActiveScreen.emulators; }
+                    open-url(u) => { root.open-url(u); }
+                    back => { root.active-screen = ActiveScreen.home; }
+                }
+
+                if active-screen == ActiveScreen.media || active-screen == ActiveScreen.downloads: Rectangle {
                     width: 100%;
                     height: 100%;
                     VerticalLayout {
                         alignment: center;
                         spacing: 12px;
                         Text {
-                            text: active-screen == ActiveScreen.media ? "Media"
-                                : (active-screen == ActiveScreen.downloads ? "Downloads" : "Store");
+                            text: active-screen == ActiveScreen.media ? "Media" : "Downloads";
                             font-size: 36px;
                             font-weight: 700;
                             color: Theme.text-primary;
