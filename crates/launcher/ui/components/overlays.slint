@@ -348,9 +348,11 @@ export component QuickSettingsDrawer inherits Rectangle {
     in property <bool> open: false;
     in property <bool> controller-connected: true;
     in property <string> controller-name: "PC Keyboard";
+    in property <bool> ui-sounds-enabled: true;
 
     callback navigate(ActiveScreen);
     callback rescan-folders();
+    callback toggle-ui-sounds();
     callback close();
 
     visible: open;
@@ -520,6 +522,31 @@ export component QuickSettingsDrawer inherits Rectangle {
                         font-size: 14px;
                         font-weight: 500;
                         color: Theme.text-primary;
+                        vertical-alignment: center;
+                    }
+                }
+            }
+
+            GlassCard {
+                height: 46px;
+                interactive: true;
+                clicked => { root.toggle-ui-sounds(); }
+                HorizontalLayout {
+                    padding-left: 14px;
+                    padding-right: 14px;
+                    alignment: space-between;
+                    Text {
+                        text: "UI Sound Effects";
+                        font-size: 14px;
+                        font-weight: 500;
+                        color: Theme.text-primary;
+                        vertical-alignment: center;
+                    }
+                    Text {
+                        text: ui-sounds-enabled ? "On" : "Off";
+                        font-size: 13px;
+                        font-weight: 600;
+                        color: ui-sounds-enabled ? Theme.accent-blue : Theme.text-muted;
                         vertical-alignment: center;
                     }
                 }

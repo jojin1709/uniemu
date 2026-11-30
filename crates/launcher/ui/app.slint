@@ -87,7 +87,10 @@ export component MainWindow inherits Window {
     in property <string> clock-text: "9:41 PM";
     in property <bool> controller-connected: true;
     in property <string> controller-name: "PC Keyboard";
-    in property <image> active-background;
+    in-out property <image> active-background-a;
+    in-out property <image> active-background-b;
+    in-out property <bool> bg-show-a: true;
+    in-out property <bool> ui-sounds-enabled: true;
     in-out property <string> toast-message: "";
 
     // System diagnostics
@@ -112,6 +115,10 @@ export component MainWindow inherits Window {
     callback navigate(ActiveScreen);
     callback open-search();
     callback toggle-fullscreen();
+    callback toggle-ui-sounds();
+    callback play-sound-move();
+    callback play-sound-confirm();
+    callback play-sound-back();
     callback show-toast(string);
 
     // Emulators & Folders callbacks
@@ -148,13 +155,14 @@ export component MainWindow inherits Window {
                 if (home-selected-index > 0) {
                     home-selected-index -= 1;
                     root.select-home-game(home-selected-index);
+                    root.play-sound-move();
                 }
             } else if (home-focus-zone == HomeFocusZone.actions) {
-                if (home-action-index > 0) { home-action-index -= 1; }
+                if (home-action-index > 0) { home-action-index -= 1; root.play-sound-move(); }
             } else if (home-focus-zone == HomeFocusZone.info) {
-                if (home-info-index > 0) { home-info-index -= 1; }
+                if (home-info-index > 0) { home-info-index -= 1; root.play-sound-move(); }
             } else if (home-focus-zone == HomeFocusZone.dock) {
-                if (home-dock-index > 0) { home-dock-index -= 1; }
+                if (home-dock-index > 0) { home-dock-index -= 1; root.play-sound-move(); }
             }
         }
     }
@@ -166,13 +174,15 @@ export component MainWindow inherits Window {
                 if (home-selected-index < home-games.length) {
                     home-selected-index += 1;
                     root.select-home-game(home-selected-index);
+                    root.play-sound-move();
                 }
             } else if (home-focus-zone == HomeFocusZone.actions) {
                 if (home-action-index < 1 && home-selected-index < home-games.length) {
                     home-action-index += 1;
+                    root.play-sound-move();
                 }
             } else if (home-focus-zone == HomeFocusZone.dock) {
-                if (home-dock-index < 2) { home-dock-index += 1; }
+                if (home-dock-index < 2) { home-dock-index += 1; root.play-sound-move(); }
             }
         }
     }
@@ -182,10 +192,13 @@ export component MainWindow inherits Window {
         if (active-screen == ActiveScreen.home) {
             if (home-focus-zone == HomeFocusZone.dock) {
                 home-focus-zone = HomeFocusZone.info;
+                root.play-sound-move();
             } else if (home-focus-zone == HomeFocusZone.info) {
                 home-focus-zone = HomeFocusZone.actions;
+                root.play-sound-move();
             } else if (home-focus-zone == HomeFocusZone.actions) {
                 home-focus-zone = HomeFocusZone.tiles;
+                root.play-sound-move();
             }
         }
     }
@@ -195,10 +208,13 @@ export component MainWindow inherits Window {
         if (active-screen == ActiveScreen.home) {
             if (home-focus-zone == HomeFocusZone.tiles) {
                 home-focus-zone = HomeFocusZone.actions;
+                root.play-sound-move();
             } else if (home-focus-zone == HomeFocusZone.actions) {
                 home-focus-zone = HomeFocusZone.info;
+                root.play-sound-move();
             } else if (home-focus-zone == HomeFocusZone.info) {
                 home-focus-zone = HomeFocusZone.dock;
+                root.play-sound-move();
             }
         }
     }
@@ -206,10 +222,12 @@ export component MainWindow inherits Window {
     public function nav-accept() {
         if (error-dialog-open) {
             error-dialog-open = false;
+            root.play-sound-confirm();
             root.navigate(ActiveScreen.emulators);
             return;
         }
         if (options-open || quick-settings-open) { return; }
+        root.play-sound-confirm();
         if (active-screen == ActiveScreen.home) {
             if (home-focus-zone == HomeFocusZone.tiles) {
                 if (home-selected-index >= home-games.length) {
@@ -236,6 +254,7 @@ export component MainWindow inherits Window {
     }
 
     public function nav-back() {
+        root.play-sound-back();
         if (error-dialog-open) {
             error-dialog-open = false;
         } else if (options-open) {
@@ -259,13 +278,22 @@ export component MainWindow inherits Window {
         }
     }
 
-    // Dynamic blurred background artwork + deep navy scrim + bottom-left blue glow
+    // Dynamic blurred background artwork with smooth 280ms crossfade
     Image {
-        source: active-background;
+        source: active-background-a;
         width: 100%;
         height: 100%;
         image-fit: cover;
-        opacity: 0.55;
+        opacity: bg-show-a ? 0.55 : 0.0;
+        animate opacity { duration: 280ms; easing: ease-in-out; }
+    }
+    Image {
+        source: active-background-b;
+        width: 100%;
+        height: 100%;
+        image-fit: cover;
+        opacity: bg-show-a ? 0.0 : 0.55;
+        animate opacity { duration: 280ms; easing: ease-in-out; }
     }
 
     // Atmospheric left-to-right & bottom-up dark vignette
@@ -469,8 +497,10 @@ export component MainWindow inherits Window {
         open: root.quick-settings-open;
         controller-connected: root.controller-connected;
         controller-name: root.controller-name;
+        ui-sounds-enabled: root.ui-sounds-enabled;
         navigate(screen) => { root.navigate(screen); }
         rescan-folders => { root.rescan-folders(); }
+        toggle-ui-sounds => { root.toggle-ui-sounds(); }
         close => { root.quick-settings-open = false; }
     }
 

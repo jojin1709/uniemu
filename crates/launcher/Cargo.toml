@@ -17,6 +17,7 @@ gilrs.workspace = true
 rfd.workspace = true
 image.workspace = true
 sysinfo.workspace = true
+rodio.workspace = true
 thiserror.workspace = true
 
 [build-dependencies]

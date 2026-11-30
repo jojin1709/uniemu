@@ -4,6 +4,7 @@ mod artwork;
 mod cover_fetcher;
 mod emu_downloader;
 mod gamepad;
+mod sound;
 mod sysdiag;
 mod updater;
 
@@ -21,100 +22,6 @@ use std::time::{Duration, Instant};
 
 slint::include_modules!();
 
-struct DemoSpec {
-    id: &'static str,
-    title: &'static str,
-    console: emu_core::Console,
-    last_played_secs_ago: Option<i64>,
-    playtime_secs: u64,
-    update: &'static str,
-    achievements_pct: u8,
-    favorite: bool,
-}
-
-const DEMO_SPECS: &[DemoSpec] = &[
-    DemoSpec {
-        id: "demo-eclipse-realms",
-        title: "Eclipse Realms",
-        console: emu_core::Console::Ps5,
-        last_played_secs_ago: Some(2 * 3600),
-        playtime_secs: 14 * 3600,
-        update: "v1.2.0",
-        achievements_pct: 42,
-        favorite: true,
-    },
-    DemoSpec {
-        id: "demo-elder-canopy",
-        title: "Elder Canopy",
-        console: emu_core::Console::Ps4,
-        last_played_secs_ago: Some(26 * 3600),
-        playtime_secs: 28 * 3600,
-        update: "v1.0.8",
-        achievements_pct: 67,
-        favorite: false,
-    },
-    DemoSpec {
-        id: "demo-aether-wing",
-        title: "Aether Wing",
-        console: emu_core::Console::XboxSeries,
-        last_played_secs_ago: Some(3 * 86400),
-        playtime_secs: 9 * 3600,
-        update: "v2.1.0",
-        achievements_pct: 31,
-        favorite: false,
-    },
-    DemoSpec {
-        id: "demo-crimson-blade",
-        title: "Crimson Blade",
-        console: emu_core::Console::Ps4,
-        last_played_secs_ago: Some(5 * 86400),
-        playtime_secs: 41 * 3600,
-        update: "v1.4.2",
-        achievements_pct: 88,
-        favorite: true,
-    },
-    DemoSpec {
-        id: "demo-verdant-sanctum",
-        title: "Verdant Sanctum",
-        console: emu_core::Console::XboxOne,
-        last_played_secs_ago: Some(7 * 86400),
-        playtime_secs: 6 * 3600,
-        update: "v1.0.3",
-        achievements_pct: 19,
-        favorite: false,
-    },
-    DemoSpec {
-        id: "demo-solaris-spire",
-        title: "Solaris Spire",
-        console: emu_core::Console::Ps5,
-        last_played_secs_ago: Some(14 * 86400),
-        playtime_secs: 17 * 3600,
-        update: "v1.1.5",
-        achievements_pct: 54,
-        favorite: false,
-    },
-    DemoSpec {
-        id: "demo-frostpeak-odyssey",
-        title: "Frostpeak Odyssey",
-        console: emu_core::Console::Xbox360,
-        last_played_secs_ago: Some(21 * 86400),
-        playtime_secs: 22 * 3600,
-        update: "v1.0.0",
-        achievements_pct: 75,
-        favorite: false,
-    },
-    DemoSpec {
-        id: "demo-astral-citadel",
-        title: "Astral Citadel",
-        console: emu_core::Console::Xbox360,
-        last_played_secs_ago: None,
-        playtime_secs: 0,
-        update: "v1.0.1",
-        achievements_pct: 0,
-        favorite: false,
-    },
-];
-
 struct AppState {
     settings: AppSettings,
     settings_path: PathBuf,
@@ -125,25 +32,15 @@ struct AppState {
     emu_updates: std::collections::HashMap<String, (bool, bool)>,
 }
 
-fn build_demo_games() -> Vec<Game> {
-    let now = Utc::now().timestamp();
-    DEMO_SPECS
-        .iter()
-        .map(|s| Game {
-            id: s.id.to_string(),
-            title: s.title.to_string(),
-            console: s.console,
-            rom_path: PathBuf::new(),
-            cover_path: None,
-            last_played: s.last_played_secs_ago.map(|ago| now - ago),
-            total_playtime_secs: s.playtime_secs,
-            is_favorite: s.favorite,
-            launch_args: None,
-            latest_update: Some(s.update.to_string()),
-            achievements_pct: Some(s.achievements_pct),
-            compatibility: emu_core::Compatibility::Playable,
-        })
-        .collect()
+fn set_crossfade_backdrop(win: &MainWindow, img: slint::Image) {
+    let show_a = win.get_bg_show_a();
+    if show_a {
+        win.set_active_background_b(img);
+        win.set_bg_show_a(false);
+    } else {
+        win.set_active_background_a(img);
+        win.set_bg_show_a(true);
+    }
 }
 
 fn format_clock_now() -> String {
@@ -296,9 +193,9 @@ fn sync_ui_from_state(win: &MainWindow, state: &AppState) {
     win.set_home_selected_index(selected_idx);
 
     if let Some(item) = home_items.get(selected_idx as usize).or_else(|| home_items.first()) {
-        win.set_active_background(item.bg_cover.clone());
+        set_crossfade_backdrop(win, item.bg_cover.clone());
     } else {
-        win.set_active_background(slint::Image::default());
+        set_crossfade_backdrop(win, slint::Image::default());
     }
     win.set_home_games(ModelRc::from(Rc::new(VecModel::from(home_items))));
 
@@ -325,7 +222,7 @@ fn spawn_library_scan(
     window_weak: slint::Weak<MainWindow>,
     folders: Vec<PathBuf>,
     db_path: PathBuf,
-    demo_if_empty: bool,
+    _demo_if_empty: bool,
 ) {
     let weak_start = window_weak.clone();
     let _ = slint::invoke_from_event_loop(move || {
@@ -344,11 +241,8 @@ fn spawn_library_scan(
             db.list_games()
         });
 
-        let mut loaded_games = db_games.unwrap_or_default();
-        let showing_demo = loaded_games.is_empty() && demo_if_empty;
-        if showing_demo {
-            loaded_games = build_demo_games();
-        }
+        let loaded_games = db_games.unwrap_or_default();
+        let showing_demo = false;
 
         if let Ok(mut st) = state_arc.lock() {
             st.games = loaded_games;
@@ -535,20 +429,21 @@ fn main() -> Result<(), slint::PlatformError> {
     let app_settings = AppSettings::load_or_default(&settings_path).unwrap_or_default();
     let controller_enabled = Arc::new(AtomicBool::new(app_settings.controller.enabled));
     let deadzone = app_settings.controller.deadzone;
+    let sound_player = sound::UiSoundPlayer::new(app_settings.ui_sounds);
 
-    let initial_games = build_demo_games();
     let state = Arc::new(Mutex::new(AppState {
         settings: app_settings.clone(),
         settings_path,
         db_path: db_path.clone(),
-        games: initial_games,
-        showing_demo: true,
+        games: Vec::new(),
+        showing_demo: false,
         pending_update_url: None,
         emu_updates: std::collections::HashMap::new(),
     }));
 
     let window = MainWindow::new()?;
     window.set_app_version(updater::APP_VERSION.into());
+    window.set_ui_sounds_enabled(app_settings.ui_sounds);
     window.set_clock_text(format_clock_now().into());
 
     if let Ok(st) = state.lock() {
@@ -588,18 +483,60 @@ fn main() -> Result<(), slint::PlatformError> {
     spawn_update_check(state.clone(), window.as_weak(), false);
     spawn_emulator_update_check(state.clone(), window.as_weak());
 
-    // Home game selection updates blurred background
+    // Home game selection updates blurred background with smooth crossfade
     {
         let weak = window.as_weak();
+        let snd = sound_player.clone();
         window.on_select_home_game(move |idx| {
             let Some(win) = weak.upgrade() else { return };
             win.set_home_selected_index(idx);
             let games = win.get_home_games();
             if let Ok(i) = usize::try_from(idx) {
                 if let Some(item) = games.row_data(i) {
-                    win.set_active_background(item.bg_cover);
+                    set_crossfade_backdrop(&win, item.bg_cover);
                 }
             }
+            snd.play_move();
+        });
+    }
+
+    // Procedural UI sound callbacks & toggle
+    {
+        let snd = sound_player.clone();
+        window.on_play_sound_move(move || snd.play_move());
+    }
+    {
+        let snd = sound_player.clone();
+        window.on_play_sound_confirm(move || snd.play_confirm());
+    }
+    {
+        let snd = sound_player.clone();
+        window.on_play_sound_back(move || snd.play_back());
+    }
+    {
+        let weak = window.as_weak();
+        let state_arc = state.clone();
+        let snd = sound_player.clone();
+        window.on_toggle_ui_sounds(move || {
+            let Ok(mut st) = state_arc.lock() else { return };
+            st.settings.ui_sounds = !st.settings.ui_sounds;
+            let enabled = st.settings.ui_sounds;
+            let _ = st.settings.save(&st.settings_path);
+            snd.set_enabled(enabled);
+            if enabled {
+                snd.play_confirm();
+            }
+            if let Some(win) = weak.upgrade() {
+                win.set_ui_sounds_enabled(enabled);
+            }
+            show_timed_toast(
+                weak.clone(),
+                if enabled {
+                    "UI sound effects enabled".to_string()
+                } else {
+                    "UI sound effects muted".to_string()
+                },
+            );
         });
     }
 

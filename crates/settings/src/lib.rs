@@ -55,6 +55,10 @@ pub struct WindowState {
     pub maximized: bool,
 }
 
+fn default_true() -> bool {
+    true
+}
+
 /// Root settings persisted to `settings.json`.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct AppSettings {
@@ -64,6 +68,8 @@ pub struct AppSettings {
     pub controller: ControllerSettings,
     #[serde(default)]
     pub fullscreen_on_launch: bool,
+    #[serde(default = "default_true")]
+    pub ui_sounds: bool,
     #[serde(default)]
     pub window: WindowState,
 }
@@ -75,6 +81,7 @@ impl Default for AppSettings {
             game_folders: Vec::new(),
             controller: ControllerSettings::default(),
             fullscreen_on_launch: false,
+            ui_sounds: true,
             window: WindowState::default(),
         }
     }

@@ -5,6 +5,15 @@ All notable changes to **UniEmu** will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.2.0] - 2026-11-30
+
+### Added
+- **PS5-Style UI Animations**: Added `180ms` ease-out-cubic tile expansion/glow transitions on the game carousel, `280ms` ease-in-out crossfade on the full-screen backdrop artwork, and smooth title transitions.
+- **Procedural Console UI Sound Effects (`rodio`)**: Synthesizes low-volume `play_move`, `play_confirm`, and `play_back` glass/chime tones in memory with a **UI Sound Effects** toggle (`ui_sounds`) in Quick Settings.
+
+### Changed
+- **Clean First-Run Library**: Removed the 8 pre-seeded demo games so fresh installs start with `0` games and a clean onboarding prompt.
+
 ## [0.1.3] - 2026-11-30
 
 ### Added

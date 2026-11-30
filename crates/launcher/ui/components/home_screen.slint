@@ -64,7 +64,7 @@ export component HomeScreen inherits Rectangle {
                     width: is-selected ? 190px : 112px;
                     height: 196px;
 
-                    animate width { duration: 160ms; easing: ease-out; }
+                    animate width { duration: 180ms; easing: cubic-bezier(0.33, 1, 0.68, 1); }
 
                     tile := Rectangle {
                         y: is-selected ? 2px : 14px;
@@ -81,9 +81,9 @@ export component HomeScreen inherits Rectangle {
                         drop-shadow-color: is-focused ? #5aa2ffaa : (is-selected ? #5aa2ff66 : transparent);
                         background: #0d1628;
 
-                        animate y, width, height, opacity, drop-shadow-blur {
-                            duration: 160ms;
-                            easing: ease-out;
+                        animate y, width, height, border-color, opacity, drop-shadow-blur {
+                            duration: 180ms;
+                            easing: cubic-bezier(0.33, 1, 0.68, 1);
                         }
 
                         Image {
@@ -165,7 +165,7 @@ export component HomeScreen inherits Rectangle {
                     width: is-selected ? 190px : 112px;
                     height: 196px;
 
-                    animate width { duration: 160ms; easing: ease-out; }
+                    animate width { duration: 180ms; easing: cubic-bezier(0.33, 1, 0.68, 1); }
 
                     Rectangle {
                         y: is-selected ? 2px : 14px;
@@ -179,9 +179,9 @@ export component HomeScreen inherits Rectangle {
                         drop-shadow-blur: is-selected ? 22px : 0px;
                         drop-shadow-color: is-focused ? #5aa2ffaa : transparent;
 
-                        animate y, width, height, opacity, drop-shadow-blur {
-                            duration: 160ms;
-                            easing: ease-out;
+                        animate y, width, height, border-color, opacity, drop-shadow-blur {
+                            duration: 180ms;
+                            easing: cubic-bezier(0.33, 1, 0.68, 1);
                         }
 
                         VerticalLayout {
@@ -226,6 +226,7 @@ export component HomeScreen inherits Rectangle {
                 font-weight: 700;
                 color: Theme.text-primary;
                 overflow: elide;
+                animate color, opacity { duration: 200ms; easing: ease-out; }
             }
 
             HorizontalLayout {
