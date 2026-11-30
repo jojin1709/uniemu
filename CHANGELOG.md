@@ -5,7 +5,7 @@ All notable changes to **UniEmu** will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [0.1.3] - 2026-11-30
 
 ### Added
 - **One-Click Emulator Downloads & Updates**: Download **shadPS4**, **KytyPS5**, and **Xenia Canary** directly from official GitHub Releases into `%LOCALAPPDATA%\UniEmu\emulators\`, track installed release tags, and show **Update** or **Latest** status on each card.

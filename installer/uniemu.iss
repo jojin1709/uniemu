@@ -1,7 +1,7 @@
 [Setup]
 AppId={{8E4C7A2B-3F1D-4A9E-B2C5-1D6F8A9E0C31}
 AppName=UniEmu
-AppVersion=0.1.0
+AppVersion=0.1.3
 AppPublisher=JOJIN JOHN
 AppPublisherURL=https://github.com/jojin1709/uniemu
 AppSupportURL=https://github.com/jojin1709/uniemu/issues

@@ -1101,7 +1101,7 @@ checksum = "0e9c71c2167ca323c882b99918929403426e2373ea17242ff5653e0d5e1058be"
 
 [[package]]
 name = "emu-core"
-version = "0.1.0"
+version = "0.1.3"
 dependencies = [
  "serde",
  "tempfile",
@@ -2543,7 +2543,7 @@ dependencies = [
 
 [[package]]
 name = "launcher"
-version = "0.1.0"
+version = "0.1.3"
 dependencies = [
  "chrono",
  "emu-core",
@@ -2589,7 +2589,7 @@ checksum = "b6d2cec3eae94f9f509c767b45932f1ada8350c4bdb85af2fcab4a3c14807981"
 
 [[package]]
 name = "library"
-version = "0.1.0"
+version = "0.1.3"
 dependencies = [
  "chrono",
  "emu-core",
@@ -4136,7 +4136,7 @@ dependencies = [
 
 [[package]]
 name = "settings"
-version = "0.1.0"
+version = "0.1.3"
 dependencies = [
  "emu-core",
  "serde",
