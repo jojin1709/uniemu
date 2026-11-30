@@ -861,6 +861,19 @@ fn main() -> Result<(), slint::PlatformError> {
             let picked = dialog.pick_file();
             let Some(path) = picked else { return };
 
+            #[cfg(target_os = "windows")]
+            if !path
+                .extension()
+                .and_then(|e| e.to_str())
+                .is_some_and(|e| e.eq_ignore_ascii_case("exe"))
+            {
+                show_timed_toast(
+                    weak.clone(),
+                    "Please select the emulator .exe file (not a game .pkg/.iso)".to_string(),
+                );
+                return;
+            }
+
             let Ok(mut st) = state_arc.lock() else { return };
             st.settings.set_emulator_path(emu_id.as_str(), Some(path));
             let _ = st.settings.save(&st.settings_path);

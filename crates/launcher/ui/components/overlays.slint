@@ -445,16 +445,45 @@ export component PkgExtractOverlay inherits Rectangle {
 
             VerticalLayout {
                 spacing: 6px;
-                Text {
-                    text: "PKG Passcode (default is 32 zeros for fake PKGs)";
-                    font-size: 12px;
-                    font-weight: 600;
-                    color: Theme.text-secondary;
+                HorizontalLayout {
+                    Text {
+                        text: "PKG Passcode (32 chars — default is 32 zeros for fake PKGs)";
+                        font-size: 12px;
+                        font-weight: 600;
+                        color: Theme.text-secondary;
+                        vertical-alignment: center;
+                        horizontal-stretch: 1;
+                    }
+                    GlassCard {
+                        width: 78px;
+                        height: 24px;
+                        corner-radius: 12px;
+                        interactive: !busy;
+                        clicked => {
+                            if (!busy) {
+                                root.passcode = "00000000000000000000000000000000";
+                            }
+                        }
+                        Text {
+                            text: "32 Zeros";
+                            font-size: 11px;
+                            font-weight: 600;
+                            color: Theme.accent-blue;
+                            horizontal-alignment: center;
+                            vertical-alignment: center;
+                        }
+                    }
                 }
                 LineEdit {
                     text <=> root.passcode;
                     placeholder-text: "00000000000000000000000000000000";
                     enabled: !busy;
+                }
+                Text {
+                    text: "Site passwords (like SuperPSX) are for .rar/.7z downloads only. Leave 32 zeros for fake PKGs.";
+                    font-size: 11px;
+                    color: Theme.text-muted;
+                    wrap: word-wrap;
                 }
             }
 

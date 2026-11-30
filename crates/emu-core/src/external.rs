@@ -75,6 +75,20 @@ impl ExternalCore {
     }
 }
 
+fn is_valid_executable_extension(path: &Path) -> bool {
+    #[cfg(target_os = "windows")]
+    {
+        path.extension()
+            .and_then(|e| e.to_str())
+            .is_some_and(|e| e.eq_ignore_ascii_case("exe"))
+    }
+    #[cfg(not(target_os = "windows"))]
+    {
+        let _ = path;
+        true
+    }
+}
+
 impl EmulatorCore for ExternalCore {
     fn id(&self) -> &str {
         &self.id
@@ -89,9 +103,9 @@ impl EmulatorCore for ExternalCore {
     }
 
     fn is_available(&self) -> bool {
-        self.executable
-            .as_ref()
-            .is_some_and(|path| path.is_file())
+        self.executable.as_ref().is_some_and(|path| {
+            path.is_file() && is_valid_executable_extension(path)
+        })
     }
 
     fn executable_path(&self) -> Option<&Path> {
@@ -110,6 +124,12 @@ impl EmulatorCore for ExternalCore {
             .ok_or(CoreError::ExecutableNotConfigured {
                 console: game.console,
             })?;
+
+        if !is_valid_executable_extension(exe) {
+            return Err(CoreError::ExecutableNotConfigured {
+                console: game.console,
+            });
+        }
 
         if !exe.is_file() {
             return Err(CoreError::EmulatorNotFound {

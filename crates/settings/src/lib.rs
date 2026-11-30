@@ -146,6 +146,18 @@ impl AppSettings {
                 parsed.emulators.push(preset);
             }
         }
+        #[cfg(target_os = "windows")]
+        for emu in &mut parsed.emulators {
+            if let Some(exe) = &emu.executable {
+                let is_exe = exe
+                    .extension()
+                    .and_then(|e| e.to_str())
+                    .is_some_and(|e| e.eq_ignore_ascii_case("exe"));
+                if !is_exe {
+                    emu.executable = None;
+                }
+            }
+        }
         // Keep built-in emulators in canonical order (shadPS4, KytyPS5, Xenia, Xbox One, Xbox Series)
         let order = ["shadps4", "kyty", "xenia", "xboxone-ext", "xboxseries-ext"];
         parsed.emulators.sort_by_key(|e| {

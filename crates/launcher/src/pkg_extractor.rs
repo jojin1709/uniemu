@@ -78,6 +78,13 @@ pub fn extract_pkg_with_passcode(
         passcode.trim()
     };
 
+    if pass.len() != 32 {
+        return Err(format!(
+            "PKG passcode must be 32 characters (got {}). Keep the default 32 zeros for fake PKGs — website passwords like \"SuperPSX\" are for .rar/.7z archives, not .pkg files.",
+            pass.len()
+        ));
+    }
+
     on_status("Extracting .pkg (this may take a moment)...");
 
     #[cfg(target_os = "windows")]
@@ -104,16 +111,24 @@ pub fn extract_pkg_with_passcode(
     if !out.status.success() {
         let stderr = String::from_utf8_lossy(&out.stderr);
         let stdout = String::from_utf8_lossy(&out.stdout);
-        let detail = if !stderr.trim().is_empty() {
-            stderr.trim().to_string()
+        let raw_detail = if !stderr.trim().is_empty() {
+            stderr.trim()
         } else {
-            stdout.trim().to_string()
+            stdout.trim()
         };
+        let detail = raw_detail
+            .lines()
+            .next()
+            .unwrap_or("")
+            .trim()
+            .to_string();
         if detail.to_ascii_lowercase().contains("passcode")
             || detail.to_ascii_lowercase().contains("decrypt")
             || detail.to_ascii_lowercase().contains("key")
         {
-            return Err(format!("Invalid passcode or encrypted retail .pkg ({detail})"));
+            return Err(format!(
+                "Invalid passcode or encrypted retail .pkg ({detail}). Try the default 32 zeros if this is a fake PKG."
+            ));
         }
         return Err(if detail.is_empty() {
             "PkgTool failed to extract .pkg (check passcode or file integrity)".to_string()
@@ -121,6 +136,8 @@ pub fn extract_pkg_with_passcode(
             format!("Extraction failed: {detail}")
         });
     }
+
+    normalize_pkgtool_layout(&out_dir);
 
     if !contains_eboot(&out_dir) {
         return Err(
@@ -130,6 +147,40 @@ pub fn extract_pkg_with_passcode(
     }
 
     Ok(out_dir)
+}
+
+/// Flattens `PkgTool`'s `uroot/` and `Sc0/` layout into `<out_dir>/eboot.bin` + `<out_dir>/sce_sys/`
+/// so `shadPS4` and UniEmu's scanner see a clean unpacked PS4 game folder directly.
+fn normalize_pkgtool_layout(out_dir: &Path) {
+    let uroot = out_dir.join("uroot");
+    if uroot.is_dir() {
+        if let Ok(entries) = std::fs::read_dir(&uroot) {
+            for entry in entries.flatten() {
+                let src = entry.path();
+                let dst = out_dir.join(entry.file_name());
+                if !dst.exists() {
+                    let _ = std::fs::rename(&src, &dst);
+                }
+            }
+        }
+        let _ = std::fs::remove_dir(&uroot);
+    }
+
+    let sc0 = out_dir.join("Sc0");
+    if sc0.is_dir() {
+        let sce_sys = out_dir.join("sce_sys");
+        let _ = std::fs::create_dir_all(&sce_sys);
+        if let Ok(entries) = std::fs::read_dir(&sc0) {
+            for entry in entries.flatten() {
+                let src = entry.path();
+                let dst = sce_sys.join(entry.file_name());
+                if !dst.exists() {
+                    let _ = std::fs::rename(&src, &dst);
+                }
+            }
+        }
+        let _ = std::fs::remove_dir(&sc0);
+    }
 }
 
 fn contains_eboot(dir: &Path) -> bool {

@@ -118,12 +118,50 @@ fn scan_dir_recursive(dir: &Path, out: &mut Vec<ScannedGame>) {
 
 /// Detects unpacked PS4/PS5 (`eboot.bin`) or Xbox 360 (`default.xex`) game folders.
 fn detect_unpacked_game_folder(dir: &Path) -> Option<ScannedGame> {
-    let eboot = find_file_case_insensitive(dir, "eboot.bin");
-    if let Some(eboot_path) = eboot {
-        let param_json = find_sce_sys_file(dir, "param.json");
-        let param_sfo = find_sce_sys_file(dir, "param.sfo");
+    let direct_eboot = find_file_case_insensitive(dir, "eboot.bin");
+    let uroot_dir = dir.join("uroot");
+    let uroot_eboot = if direct_eboot.is_none() && uroot_dir.is_dir() {
+        find_file_case_insensitive(&uroot_dir, "eboot.bin")
+    } else {
+        None
+    };
 
-        let mut console = guess_console(dir);
+    if let Some(eboot_path) = direct_eboot.or(uroot_eboot) {
+        let is_uroot_dir = dir
+            .file_name()
+            .and_then(|n| n.to_str())
+            .is_some_and(|n| n.eq_ignore_ascii_case("uroot"));
+        let title_dir = if is_uroot_dir {
+            dir.parent().unwrap_or(dir)
+        } else {
+            dir
+        };
+
+        let find_meta = |name: &str| {
+            find_sce_sys_file(dir, name)
+                .or_else(|| find_named_subdir_file(dir, "Sc0", name))
+                .or_else(|| {
+                    uroot_dir
+                        .is_dir()
+                        .then(|| find_sce_sys_file(&uroot_dir, name))
+                        .flatten()
+                })
+                .or_else(|| {
+                    is_uroot_dir
+                        .then(|| {
+                            dir.parent().and_then(|p| {
+                                find_sce_sys_file(p, name)
+                                    .or_else(|| find_named_subdir_file(p, "Sc0", name))
+                            })
+                        })
+                        .flatten()
+                })
+        };
+
+        let param_json = find_meta("param.json");
+        let param_sfo = find_meta("param.sfo");
+
+        let mut console = guess_console(title_dir);
         if console != Console::Ps5 && console != Console::Ps4 {
             console = if param_json.is_some() {
                 Console::Ps5
@@ -136,11 +174,11 @@ fn detect_unpacked_game_folder(dir: &Path) -> Option<ScannedGame> {
             .as_deref()
             .and_then(parse_title_from_param_json)
             .or_else(|| param_sfo.as_deref().and_then(parse_title_from_param_sfo))
-            .unwrap_or_else(|| title_from_filename(dir));
+            .unwrap_or_else(|| title_from_filename(title_dir));
 
-        let cover_path = find_sce_sys_file(dir, "icon0.png")
-            .or_else(|| find_sce_sys_file(dir, "pic1.png"))
-            .or_else(|| find_folder_cover(dir));
+        let cover_path = find_meta("icon0.png")
+            .or_else(|| find_meta("pic1.png"))
+            .or_else(|| find_folder_cover(title_dir));
 
         return Some(ScannedGame {
             id: stable_game_id(&eboot_path),
@@ -183,12 +221,16 @@ fn find_file_case_insensitive(dir: &Path, target_name: &str) -> Option<PathBuf> 
 }
 
 fn find_sce_sys_file(game_dir: &Path, target_name: &str) -> Option<PathBuf> {
+    find_named_subdir_file(game_dir, "sce_sys", target_name)
+}
+
+fn find_named_subdir_file(game_dir: &Path, subdir_name: &str, target_name: &str) -> Option<PathBuf> {
     let entries = fs::read_dir(game_dir).ok()?;
     for entry in entries.flatten() {
         let p = entry.path();
         if p.is_dir() {
             if let Some(name) = p.file_name().and_then(|n| n.to_str()) {
-                if name.eq_ignore_ascii_case("sce_sys") {
+                if name.eq_ignore_ascii_case(subdir_name) {
                     return find_file_case_insensitive(&p, target_name);
                 }
             }
