@@ -4,6 +4,7 @@ mod artwork;
 mod cover_fetcher;
 mod emu_downloader;
 mod gamepad;
+mod pkg_extractor;
 mod sound;
 mod sysdiag;
 mod updater;
@@ -568,6 +569,7 @@ fn main() -> Result<(), slint::PlatformError> {
     {
         let weak = window.as_weak();
         let last_toggle = Arc::new(Mutex::new(Instant::now() - Duration::from_secs(1)));
+        let fs_state = Arc::new(AtomicBool::new(false));
         window.on_toggle_fullscreen(move || {
             if let Ok(mut last) = last_toggle.lock() {
                 if last.elapsed() < Duration::from_millis(350) {
@@ -576,8 +578,20 @@ fn main() -> Result<(), slint::PlatformError> {
                 *last = Instant::now();
             }
             if let Some(win) = weak.upgrade() {
-                let fs = win.window().is_fullscreen();
-                win.window().set_fullscreen(!fs);
+                let target_fs = !fs_state.load(std::sync::atomic::Ordering::Relaxed);
+                fs_state.store(target_fs, std::sync::atomic::Ordering::Relaxed);
+                if target_fs && win.window().is_maximized() {
+                    win.window().set_maximized(false);
+                }
+                win.window().set_fullscreen(target_fs);
+                show_timed_toast(
+                    weak.clone(),
+                    if target_fs {
+                        "Fullscreen mode".to_string()
+                    } else {
+                        "Windowed mode".to_string()
+                    },
+                );
             }
         });
     }
@@ -602,6 +616,7 @@ fn main() -> Result<(), slint::PlatformError> {
 
             if showing_demo || game.rom_path.as_os_str().is_empty() {
                 if let Some(win) = weak.upgrade() {
+                    win.set_error_can_extract_pkg(false);
                     win.set_error_dialog_title("Demo Game Entry".into());
                     win.set_error_dialog_message(
                         format!(
@@ -623,9 +638,11 @@ fn main() -> Result<(), slint::PlatformError> {
                     .is_some_and(|e| e.eq_ignore_ascii_case("pkg"))
             {
                 if let Some(win) = weak.upgrade() {
+                    win.set_pkg_extract_game_id(game.id.clone().into());
+                    win.set_error_can_extract_pkg(true);
                     win.set_error_dialog_title("Unpacked PS4 Folder Required".into());
                     win.set_error_dialog_message(
-                        "shadPS4 v0.21+ only boots unpacked PS4 game folders (eboot.bin / .elf), not raw .pkg files.\n\nExtract the .pkg into a folder containing eboot.bin and sce_sys/, then add that folder in Emulators & Folders."
+                        "shadPS4 v0.21+ only boots unpacked PS4 game folders (eboot.bin / .elf), not raw .pkg files.\n\nClick \"Extract .pkg...\" below to unpack it with a passcode right inside UniEmu."
                             .into(),
                     );
                     win.set_error_dialog_open(true);
@@ -678,6 +695,7 @@ fn main() -> Result<(), slint::PlatformError> {
                 }
                 Err(err) => {
                     if let Some(win) = weak.upgrade() {
+                        win.set_error_can_extract_pkg(false);
                         let title = match err {
                             CoreError::ExecutableNotConfigured { .. }
                             | CoreError::EmulatorNotFound { .. } => "Emulator Not Found",
@@ -689,6 +707,97 @@ fn main() -> Result<(), slint::PlatformError> {
                     }
                 }
             }
+        });
+    }
+
+    // Open / run PS4 .pkg passcode extractor
+    {
+        let weak = window.as_weak();
+        let state_arc = state.clone();
+        window.on_open_pkg_extract(move |id| {
+            let id_str = id.to_string();
+            let Ok(st) = state_arc.lock() else { return };
+            if let Some(game) = st.games.iter().find(|g| g.id == id_str) {
+                if let Some(win) = weak.upgrade() {
+                    win.set_pkg_extract_game_id(game.id.clone().into());
+                    win.set_pkg_extract_title(game.title.clone().into());
+                    win.set_pkg_extract_path(game.rom_path.to_string_lossy().as_ref().into());
+                    win.set_pkg_extract_passcode(pkg_extractor::DEFAULT_FPKG_PASSCODE.into());
+                    win.set_pkg_extract_status("".into());
+                    win.set_pkg_extract_busy(false);
+                    win.set_pkg_extract_open(true);
+                }
+            }
+        });
+    }
+    {
+        let weak = window.as_weak();
+        let state_arc = state.clone();
+        window.on_start_pkg_extract(move |id, passcode| {
+            let id_str = id.to_string();
+            let pass_str = passcode.to_string();
+            let pkg_path = {
+                let Ok(st) = state_arc.lock() else { return };
+                let Some(game) = st.games.iter().find(|g| g.id == id_str) else {
+                    return;
+                };
+                game.rom_path.clone()
+            };
+
+            let tools_dir = default_data_dir().join("tools");
+            if let Some(win) = weak.upgrade() {
+                win.set_pkg_extract_busy(true);
+                win.set_pkg_extract_status("Preparing PkgTool...".into());
+            }
+
+            let weak_bg = weak.clone();
+            let state_bg = state_arc.clone();
+            thread::spawn(move || {
+                let res = pkg_extractor::extract_pkg_with_passcode(
+                    &pkg_path,
+                    &pass_str,
+                    &tools_dir,
+                    |status| {
+                        let w = weak_bg.clone();
+                        let s = status.to_string();
+                        let _ = slint::invoke_from_event_loop(move || {
+                            if let Some(win) = w.upgrade() {
+                                win.set_pkg_extract_status(s.into());
+                            }
+                        });
+                    },
+                );
+
+                let _ = slint::invoke_from_event_loop(move || {
+                    let Some(win) = weak_bg.upgrade() else { return };
+                    win.set_pkg_extract_busy(false);
+                    match res {
+                        Ok(out_dir) => {
+                            win.set_pkg_extract_open(false);
+                            let (folders, db_path) = {
+                                let Ok(mut st) = state_bg.lock() else { return };
+                                if !st.settings.game_folders.contains(&out_dir)
+                                    && pkg_path
+                                        .parent()
+                                        .is_none_or(|p| !st.settings.game_folders.contains(&p.to_path_buf()))
+                                {
+                                    st.settings.game_folders.push(out_dir);
+                                    let _ = st.settings.save(&st.settings_path);
+                                }
+                                (st.settings.game_folders.clone(), st.db_path.clone())
+                            };
+                            spawn_library_scan(state_bg, weak_bg.clone(), folders, db_path, false);
+                            show_timed_toast(
+                                weak_bg,
+                                "Extracted .pkg! Scanning unpacked game folder...".to_string(),
+                            );
+                        }
+                        Err(err) => {
+                            win.set_pkg_extract_status(err.into());
+                        }
+                    }
+                });
+            });
         });
     }
 
@@ -746,9 +855,10 @@ fn main() -> Result<(), slint::PlatformError> {
         let weak = window.as_weak();
         let state_arc = state.clone();
         window.on_browse_emulator(move |emu_id| {
-            let picked = rfd::FileDialog::new()
-                .set_title("Select Emulator Executable")
-                .pick_file();
+            let dialog = rfd::FileDialog::new().set_title("Select Emulator Executable");
+            #[cfg(target_os = "windows")]
+            let dialog = dialog.add_filter("Windows Executable", &["exe"]);
+            let picked = dialog.pick_file();
             let Some(path) = picked else { return };
 
             let Ok(mut st) = state_arc.lock() else { return };

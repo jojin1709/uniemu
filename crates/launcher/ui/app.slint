@@ -5,7 +5,7 @@ import { HomeScreen } from "components/home_screen.slint";
 import { LibraryScreen } from "components/library_screen.slint";
 import { EmulatorsScreen } from "components/emulators_screen.slint";
 import { AboutScreen } from "components/about_screen.slint";
-import { GameOptionsOverlay, ErrorDialogOverlay, QuickSettingsDrawer } from "components/overlays.slint";
+import { GameOptionsOverlay, ErrorDialogOverlay, PkgExtractOverlay, QuickSettingsDrawer } from "components/overlays.slint";
 
 component ButtonHint inherits HorizontalLayout {
     in property <string> badge;
@@ -83,6 +83,15 @@ export component MainWindow inherits Window {
     in-out property <bool> error-dialog-open: false;
     in-out property <string> error-dialog-title: "Emulator Not Found";
     in-out property <string> error-dialog-message: "";
+    in-out property <bool> error-can-extract-pkg: false;
+
+    in-out property <bool> pkg-extract-open: false;
+    in-out property <string> pkg-extract-game-id: "";
+    in-out property <string> pkg-extract-title: "";
+    in-out property <string> pkg-extract-path: "";
+    in-out property <string> pkg-extract-passcode: "00000000000000000000000000000000";
+    in-out property <bool> pkg-extract-busy: false;
+    in-out property <string> pkg-extract-status: "";
 
     in property <string> clock-text: "9:41 PM";
     in property <bool> controller-connected: true;
@@ -136,6 +145,8 @@ export component MainWindow inherits Window {
     callback open-url(string);
     callback check-for-updates();
     callback install-update();
+    callback open-pkg-extract(string);
+    callback start-pkg-extract(string, string);
 
     // Library filter callback
     callback library-filter-changed(string, string, string);
@@ -524,11 +535,30 @@ export component MainWindow inherits Window {
         height: 100%;
         title: root.error-dialog-title;
         message: root.error-dialog-message;
+        can-extract-pkg: root.error-can-extract-pkg;
+        extract-pkg => {
+            root.error-dialog-open = false;
+            root.open-pkg-extract(root.pkg-extract-game-id);
+        }
         open-emulators => {
             root.error-dialog-open = false;
             root.navigate(ActiveScreen.emulators);
         }
         close => { root.error-dialog-open = false; }
+    }
+
+    // PS4 .pkg passcode extractor modal
+    if pkg-extract-open: PkgExtractOverlay {
+        width: 100%;
+        height: 100%;
+        game-id: root.pkg-extract-game-id;
+        game-title: root.pkg-extract-title;
+        pkg-path: root.pkg-extract-path;
+        passcode <=> root.pkg-extract-passcode;
+        busy: root.pkg-extract-busy;
+        status-text: root.pkg-extract-status;
+        start-extract(gid, pass) => { root.start-pkg-extract(gid, pass); }
+        close => { root.pkg-extract-open = false; }
     }
 
     // Toast notification pill

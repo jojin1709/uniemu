@@ -1,6 +1,7 @@
 import { Theme } from "../theme.slint";
 import { ActiveScreen, GameItem } from "../types.slint";
 import { GlassCard } from "glass_card.slint";
+import { LineEdit } from "std-widgets.slint";
 
 export component GameOptionsOverlay inherits Rectangle {
     in property <GameItem> game;
@@ -247,8 +248,10 @@ export component GameOptionsOverlay inherits Rectangle {
 export component ErrorDialogOverlay inherits Rectangle {
     in property <string> title: "Emulator Not Found";
     in property <string> message;
+    in property <bool> can-extract-pkg: false;
 
     callback open-emulators();
+    callback extract-pkg();
     callback close();
 
     background: #030710c8;
@@ -258,8 +261,8 @@ export component ErrorDialogOverlay inherits Rectangle {
     }
 
     Rectangle {
-        width: 440px;
-        height: 230px;
+        width: 480px;
+        height: err-layout.preferred-height;
         x: (parent.width - self.width) / 2;
         y: (parent.height - self.height) / 2;
         border-radius: 18px;
@@ -269,10 +272,10 @@ export component ErrorDialogOverlay inherits Rectangle {
 
         TouchArea {}
 
-        VerticalLayout {
+        err-layout := VerticalLayout {
             padding: 24px;
-            spacing: 14px;
-            alignment: space-between;
+            spacing: 16px;
+            alignment: start;
 
             HorizontalLayout {
                 spacing: 12px;
@@ -302,11 +305,11 @@ export component ErrorDialogOverlay inherits Rectangle {
             }
 
             HorizontalLayout {
-                spacing: 12px;
+                spacing: 10px;
                 alignment: end;
 
                 GlassCard {
-                    width: 100px;
+                    width: 96px;
                     height: 38px;
                     corner-radius: 19px;
                     interactive: true;
@@ -321,8 +324,27 @@ export component ErrorDialogOverlay inherits Rectangle {
                     }
                 }
 
+                if can-extract-pkg: Rectangle {
+                    width: 144px;
+                    height: 38px;
+                    border-radius: 19px;
+                    background: ext-ta.has-hover ? #7ab6ff : Theme.accent-blue;
+                    Text {
+                        text: "Extract .pkg...";
+                        font-size: 13px;
+                        font-weight: 700;
+                        color: #050a14;
+                        horizontal-alignment: center;
+                        vertical-alignment: center;
+                    }
+                    ext-ta := TouchArea {
+                        mouse-cursor: pointer;
+                        clicked => { root.extract-pkg(); }
+                    }
+                }
+
                 Rectangle {
-                    width: 148px;
+                    width: 142px;
                     height: 38px;
                     border-radius: 19px;
                     background: Theme.play-fill;
@@ -337,6 +359,153 @@ export component ErrorDialogOverlay inherits Rectangle {
                     TouchArea {
                         mouse-cursor: pointer;
                         clicked => { root.open-emulators(); }
+                    }
+                }
+            }
+        }
+    }
+}
+
+export component PkgExtractOverlay inherits Rectangle {
+    in property <string> game-id;
+    in property <string> game-title;
+    in property <string> pkg-path;
+    in-out property <string> passcode: "00000000000000000000000000000000";
+    in property <bool> busy: false;
+    in property <string> status-text: "";
+
+    callback start-extract(string, string);
+    callback close();
+
+    background: #030710c8;
+
+    TouchArea {
+        clicked => { if (!busy) { root.close(); } }
+    }
+
+    Rectangle {
+        width: 520px;
+        height: pkg-layout.preferred-height;
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+        border-radius: 18px;
+        background: #0b1426f5;
+        border-width: 1px;
+        border-color: #ffffff26;
+        drop-shadow-blur: 32px;
+        drop-shadow-color: #00000099;
+
+        TouchArea {}
+
+        pkg-layout := VerticalLayout {
+            padding: 24px;
+            spacing: 14px;
+            alignment: start;
+
+            HorizontalLayout {
+                alignment: space-between;
+                VerticalLayout {
+                    spacing: 2px;
+                    Text {
+                        text: "Extract PS4 .pkg";
+                        font-size: 19px;
+                        font-weight: 700;
+                        color: Theme.text-primary;
+                    }
+                    Text {
+                        text: game-title;
+                        font-size: 12px;
+                        color: Theme.text-secondary;
+                        overflow: elide;
+                    }
+                }
+                GlassCard {
+                    width: 34px;
+                    height: 34px;
+                    corner-radius: 17px;
+                    interactive: !busy;
+                    clicked => { if (!busy) { root.close(); } }
+                    Image {
+                        source: @image-url("../icons/close.svg");
+                        width: 16px;
+                        height: 16px;
+                        colorize: Theme.text-primary;
+                        horizontal-alignment: center;
+                        vertical-alignment: center;
+                    }
+                }
+            }
+
+            Text {
+                text: "Uses open-source LibOrbisPkg (PkgTool) to unpack eboot.bin + sce_sys/ into an adjacent _unpacked folder so shadPS4 can boot it.";
+                font-size: 13px;
+                color: Theme.text-secondary;
+                wrap: word-wrap;
+            }
+
+            VerticalLayout {
+                spacing: 6px;
+                Text {
+                    text: "PKG Passcode (default is 32 zeros for fake PKGs)";
+                    font-size: 12px;
+                    font-weight: 600;
+                    color: Theme.text-secondary;
+                }
+                LineEdit {
+                    text <=> root.passcode;
+                    placeholder-text: "00000000000000000000000000000000";
+                    enabled: !busy;
+                }
+            }
+
+            if status-text != "": Text {
+                text: status-text;
+                font-size: 12px;
+                color: Theme.accent-blue;
+                wrap: word-wrap;
+            }
+
+            HorizontalLayout {
+                spacing: 10px;
+                alignment: end;
+
+                GlassCard {
+                    width: 96px;
+                    height: 38px;
+                    corner-radius: 19px;
+                    interactive: !busy;
+                    clicked => { if (!busy) { root.close(); } }
+                    Text {
+                        text: "Cancel";
+                        font-size: 13px;
+                        font-weight: 600;
+                        color: Theme.text-primary;
+                        horizontal-alignment: center;
+                        vertical-alignment: center;
+                    }
+                }
+
+                Rectangle {
+                    width: 168px;
+                    height: 38px;
+                    border-radius: 19px;
+                    background: busy ? #5aa2ff55 : (run-ext-ta.has-hover ? #7ab6ff : Theme.accent-blue);
+
+                    run-ext-ta := TouchArea {
+                        mouse-cursor: busy ? default : pointer;
+                        clicked => {
+                            if (!busy) {
+                                root.start-extract(root.game-id, root.passcode);
+                            }
+                        }
+                    }
+                    Text {
+                        text: busy ? "Extracting..." : "Extract & Ready";
+                        font-size: 13px;
+                        font-weight: 700;
+                        color: #050a14;
+                        horizontal-alignment: center;
+                        vertical-alignment: center;
                     }
                 }
             }
