@@ -31,7 +31,15 @@
 
 <p align="center">Made in India 🇮🇳 by <a href="https://github.com/jojin1709">JOJIN JOHN</a> · <a href="https://github.com/sponsors/jojin1709">❤️ Sponsor me</a> · <a href="https://www.linkedin.com/in/jojin-john/">LinkedIn</a></p>
 
-![UniEmu Home Dashboard](docs/assets/screens/home.png)
+<p align="center">
+  <a href="https://jojin1709.github.io/uniemu/#walkthrough">
+    <img src="docs/assets/promo-preview.webp" alt="UniEmu Walkthrough — Download, One-Click Emulator Setup, Library, Play &amp; Diagnostics" width="100%" />
+  </a>
+  <br />
+  <sub>
+    Auto-playing walkthrough preview · <a href="https://jojin1709.github.io/uniemu/#walkthrough">Watch full 1080p60 video with voiceover &amp; audio</a> · <a href="https://jojin1709.github.io/uniemu/assets/promo-walkthrough.mp4">Download MP4</a>
+  </sub>
+</p>
 
 <sub>UniEmu is strictly a launcher/frontend — no copyrighted BIOS, firmware, decryption keys, or games are included.</sub>
 

@@ -97,6 +97,13 @@ h3 { font-size: 20px; letter-spacing: -.025em; }
   background: #070b14;
   box-shadow: 0 22px 54px rgba(24, 28, 36, 0.16);
 }
+.app-window video {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  background: #070b14;
+}
 .win-bar {
   display: flex;
   align-items: center;
