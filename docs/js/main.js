@@ -254,4 +254,37 @@
       }
     })
     .catch(() => {});
+
+  const walkthroughVideo = document.getElementById("walkthrough-video");
+  const walkthroughCaption = document.getElementById("walkthrough-caption");
+  if (walkthroughVideo) {
+    let soundUnlocked = false;
+    let unlockedAt = 0;
+    const unlockSound = () => {
+      if (soundUnlocked) return;
+      soundUnlocked = true;
+      unlockedAt = Date.now();
+      walkthroughVideo.muted = false;
+      walkthroughVideo.volume = 1;
+      walkthroughVideo.play().catch(() => {});
+      if (walkthroughCaption) {
+        walkthroughCaption.textContent = "Walkthrough playing with voiceover & ambient audio — click video to mute/unmute.";
+      }
+    };
+    document.addEventListener("pointerdown", unlockSound, { once: true, capture: true });
+    document.addEventListener("keydown", unlockSound, { once: true, capture: true });
+    walkthroughVideo.addEventListener("click", () => {
+      if (!soundUnlocked) {
+        unlockSound();
+        return;
+      }
+      if (Date.now() - unlockedAt < 400) return;
+      walkthroughVideo.muted = !walkthroughVideo.muted;
+      if (walkthroughCaption) {
+        walkthroughCaption.textContent = walkthroughVideo.muted
+          ? "Walkthrough muted — click video to turn sound back on."
+          : "Walkthrough playing with voiceover & ambient audio — click video to mute/unmute.";
+      }
+    });
+  }
 })();
