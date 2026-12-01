@@ -11,7 +11,7 @@
 [![License: Source-Available](https://img.shields.io/badge/License-Source--Available-30363d?style=flat-square)](LICENSE)
 [![Made with Slint](https://img.shields.io/badge/Made%20with-Slint-2379F4?style=flat-square)](https://slint.dev)
 
-**[Website](https://jojin1709.github.io/uniemu/) · [Download](https://github.com/jojin1709/uniemu/releases/latest) · [Changelog](CHANGELOG.md) · [Issues](https://github.com/jojin1709/uniemu/issues)**
+**[Website](https://jojin1709.github.io/uniemu/) · [Store](https://jojin1709.github.io/uniemu/store/) · [Download](https://github.com/jojin1709/uniemu/releases/latest) · [Changelog](CHANGELOG.md) · [Issues](https://github.com/jojin1709/uniemu/issues)**
 
 <br />
 
@@ -23,9 +23,12 @@
 
 UniEmu puts your **PS4, PS5, Xbox 360, Xbox One, and Xbox Series** game libraries into one controller-first desktop interface and launches each title through the external emulator you configure.
 
-- **Pure Rust & Slint UI** — Compiled native desktop binary with zero webview, zero accounts, and zero telemetry.
-- **SQLite Library & Folder Scanner** — Recursively detects `.iso`, `.pkg`, `.xex`, `.elf`, and `.bin` files in the background, guesses the console, picks up local cover art, and tracks `last_played` and total playtime.
-- **Gamepad-First Navigation** — Live `gilrs` controller polling for D-pad, left stick, confirm, back, and options menus, plus full keyboard (`F11` fullscreen) and mouse support.
+- **Pure Rust & Slint UI** — Compiled native desktop binary with zero webview, zero accounts, and zero telemetry, featuring smooth PS5-style transitions and procedural `rodio` UI sound effects.
+- **SQLite Library & Folder Scanner** — Recursively detects `.iso`, `.pkg`, `.xex`, `.elf`, `.bin`+`.cue`, and unpacked `eboot.bin` / `default.xex` folders, extracts `param.sfo` / `param.json` titles and `icon0.png` cover art, and tracks `last_played` and total playtime.
+- **One-Click Emulators & UniEmu Store** — Download and update `shadPS4`, `KytyPS5`, and `Xenia Canary` with live `%` progress bars, plus quick links to legal open-source homebrew SDKs (`OpenOrbis`, `LibOrbisPkg`, `LibXenon`).
+- **In-App `.pkg` & Archive Extractors** — Unpack PS4 `.pkg` files (`LibOrbisPkg` / `PkgTool` with full `sce_sys/` metadata) and password-protected `.rar` / `.7z` / `.zip` archives right inside UniEmu.
+- **Gamepad-First Navigation & Controls Guide** — Live `gilrs` controller polling, full keyboard (`F11` fullscreen) and mouse support, built-in `shadPS4` keyboard reference, **Stop Game** process-tree cleanup, and **Open Save / Game Folder**.
+- **System Diagnostics & Auto-Updater** — Inspect CPU, GPU, RAM, and Vulkan readiness, and install new GitHub releases in-app with live download progress.
 - **Local-Only Storage** — Settings (`settings.json`) and library data (`library.db`) stay on your machine in `%LOCALAPPDATA%\UniEmu`.
 
 > [!NOTE]
@@ -47,7 +50,7 @@ UniEmu puts your **PS4, PS5, Xbox 360, Xbox One, and Xbox Series** game librarie
 
 | Console | External Emulator | Status | Notes |
 | --- | --- | --- | --- |
-| **PS4** | `shadPS4` | Works for many games | Most mature option. |
+| **PS4** | `shadPS4` | Works for many games | Uses unpacked folders (`eboot.bin` + `sce_sys/`) or in-app `.pkg` extraction; PSVR/online PSN apps not supported by `shadPS4`. |
 | **PS5** | `SharpEmu`, `KytyPS5` | Experimental | Only a small number of games run; expect crashes and missing features. |
 | **Xbox 360** | `Xenia` / `Xenia Canary` | Works for many games | Supports `.xex` and `.iso` backups. |
 | **Xbox One** | None usable yet | Waiting | UniEmu can launch any custom emulator you configure once one exists. |
